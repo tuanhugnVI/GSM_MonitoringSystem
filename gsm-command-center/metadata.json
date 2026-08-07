@@ -1,0 +1,6 @@
+{
+  "name": "GSM Command Center",
+  "description": "Trung tâm điều hành GSM - Xanh SM: Quản lý và điều chuyển đội xe điện thông minh",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+
+<html class="light" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>GSM Command Center - Xanh SM</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&amp;family=Outfit:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary-container": "#c79d15",
+                        "surface-container-highest": "#e2e2e2",
+                        "on-primary-fixed-variant": "#005236",
+                        "error": "#ba1a1a",
+                        "surface-container-lowest": "#ffffff",
+                        "on-background": "#1b1b1b",
+                        "on-secondary-fixed": "#00201a",
+                        "tertiary": "#755b00",
+                        "surface": "#f9f9f9",
+                        "secondary": "#006b5b",
+                        "secondary-fixed": "#26fedc",
+                        "inverse-on-surface": "#f1f1f1",
+                        "on-primary-container": "#00422b",
+                        "surface-tint": "#006c49",
+                        "on-error": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "on-secondary-container": "#007261",
+                        "on-tertiary-fixed": "#241a00",
+                        "surface-container": "#eeeeee",
+                        "on-secondary-fixed-variant": "#005144",
+                        "tertiary-fixed-dim": "#eec13d",
+                        "on-tertiary-container": "#483700",
+                        "on-surface": "#1b1b1b",
+                        "tertiary-fixed": "#ffdf90",
+                        "outline": "#6c7a71",
+                        "inverse-surface": "#303030",
+                        "on-surface-variant": "#3c4a42",
+                        "primary-container": "#10b981",
+                        "primary": "#006c49",
+                        "on-tertiary-fixed-variant": "#584400",
+                        "surface-bright": "#f9f9f9",
+                        "on-primary": "#ffffff",
+                        "on-tertiary": "#ffffff",
+                        "inverse-primary": "#4edea3",
+                        "on-primary-fixed": "#002113",
+                        "secondary-container": "#26fedc",
+                        "outline-variant": "#bbcabf",
+                        "primary-fixed-dim": "#4edea3",
+                        "surface-variant": "#e2e2e2",
+                        "surface-dim": "#dadada",
+                        "error-container": "#ffdad6",
+                        "on-error-container": "#93000a",
+                        "secondary-fixed-dim": "#00dfc1",
+                        "background": "#f9f9f9",
+                        "primary-fixed": "#6ffbbe",
+                        "surface-container-low": "#f3f3f3",
+                        "surface-container-high": "#e8e8e8",
+                        
+                        "neon-cyan": "#26fedc",
+                        "neon-green": "#10b981"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "margin-mobile": "16px",
+                        "margin-desktop": "32px",
+                        "gutter": "16px",
+                        "unit": "4px",
+                        "panel-padding": "24px"
+                    },
+                    "fontFamily": {
+                        "mono-data": ["Inter", "monospace"],
+                        "body-sm": ["Inter", "sans-serif"],
+                        "headline-lg": ["Outfit", "sans-serif"],
+                        "headline-lg-mobile": ["Outfit", "sans-serif"],
+                        "label-caps": ["Inter", "sans-serif"],
+                        "headline-md": ["Outfit", "sans-serif"],
+                        "display-lg": ["Outfit", "sans-serif"],
+                        "body-lg": ["Inter", "sans-serif"]
+                    },
+                    "fontSize": {
+                        "mono-data": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "700" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .glass-panel {
+            background-color: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px 0 rgba(16, 185, 129, 0.05);
+        }
+        
+        .active-glass-panel {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.1), 0 8px 32px 0 rgba(16, 185, 129, 0.05);
+            border: 1px solid rgba(38, 254, 220, 0.3);
+        }
+
+        .neon-text-glow {
+            text-shadow: 0 0 8px rgba(38, 254, 220, 0.5);
+        }
+
+        .btn-primary-neon {
+            background-color: theme('colors.primary');
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .btn-primary-neon:hover {
+            box-shadow: 0 0 15px theme('colors.secondary-fixed');
+            background-color: theme('colors.surface-tint');
+        }
+
+        .btn-ghost-neon {
+            background-color: transparent;
+            border: 1px solid theme('colors.secondary-fixed');
+            color: theme('colors.primary');
+            transition: all 0.3s ease;
+        }
+        .btn-ghost-neon:hover {
+            background-color: rgba(38, 254, 220, 0.1);
+        }
+
+        .input-neon {
+            border: 1px solid theme('colors.outline-variant');
+            border-bottom: 2px solid theme('colors.outline');
+            background-color: rgba(255,255,255,0.5);
+            transition: all 0.3s ease;
+        }
+        .input-neon:focus {
+            border-color: theme('colors.secondary-fixed');
+            box-shadow: 0 2px 8px rgba(38, 254, 220, 0.2);
+            outline: none;
+        }
+
+        .data-row {
+            transition: background-color 0.2s ease;
+        }
+        .data-row:hover {
+            background-color: rgba(38, 254, 220, 0.1);
+        }
+
+        .map-layer {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            background-color: #e8eaed; /* Fallback map color */
+        }
+
+        /* H3 Grid SVG Styles */
+        .hex { fill: rgba(255,255,255,0.4); stroke: rgba(0,0,0,0.1); stroke-width: 1; transition: all 0.3s; cursor: pointer; }
+        .hex:hover { fill: rgba(255,255,255,0.7); stroke: theme('colors.secondary-fixed'); stroke-width: 2; }
+        .hex-surplus { fill: rgba(16, 185, 129, 0.4); stroke: theme('colors.primary-container'); }
+        .hex-watch { fill: rgba(199, 157, 21, 0.4); stroke: theme('colors.tertiary-container'); }
+        .hex-deficit { fill: rgba(186, 26, 26, 0.4); stroke: theme('colors.error'); }
+        .hex-selected { fill: rgba(38, 254, 220, 0.2); stroke: theme('colors.secondary-fixed'); stroke-width: 3; filter: drop-shadow(0 0 8px theme('colors.secondary-fixed')); }
+
+        /* Flow Animation */
+        .flow-path {
+            stroke: theme('colors.secondary-fixed');
+            stroke-width: 3;
+            fill: none;
+            stroke-dasharray: 10, 5;
+            animation: flowAnim 20s linear infinite;
+        }
+        @keyframes flowAnim {
+            to { stroke-dashoffset: -1000; }
+        }
+
+        .chevron-arrow {
+            color: theme('colors.secondary-fixed');
+            font-weight: 700;
+            letter-spacing: -2px;
+        }
+
+        /* Draggable Panel Styles */
+        .draggable {
+            position: absolute;
+            cursor: grab;
+            z-index: 50;
+        }
+        .draggable:active {
+            cursor: grabbing;
+        }
+        .drag-handle {
+            cursor: grab;
+        }
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+        
+        /* Custom Scrollbar for panels */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: theme('colors.outline-variant');
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: theme('colors.outline');
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface h-screen w-screen overflow-hidden font-body-sm text-body-sm">
+<!-- MAP LAYER -->
+<div class="map-layer">
+<!-- Placeholder for actual map image, using div with bg image -->
+<div class="w-full h-full bg-cover bg-center opacity-80" data-alt="A highly detailed top-down map of Hanoi city in a bright, modern light-mode style. The map uses a minimalist color palette with soft whites, light grays, and very subtle pastel urban landmasses. The overall aesthetic is clean, technological, and suitable for a high-end data visualization dashboard. Soft, diffused lighting gives a premium feel." data-location="Hanoi" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBq79I6P__3WvbDO8LW3BcqnN5YEtrbJHohJpqu0vQxeXpLX7CRjJRXeCmjgpTOmq-ZGVSpvTPq9TZNexrDHEx2Dff-UKqFhwA8JmtO_xz7djQrWi9Q_IJ9FeFnTXeb4DPht7LwGXB90hU24kxqXcmjcHRkzGUXrd60nLzzDZj-OhWrmJwTZeRZR4i6eQpTtw1cVow3V0Ydt_-91semLNBxSQJTpm2LDPzvY8xujFNFh76HRPq0c4OQ')"></div>
+<!-- SVG Overlay for H3 Grid and Flows -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<filter height="140%" id="glow" width="140%" x="-20%" y="-20%">
+<fegaussianblur result="blur" stddeviation="5"></fegaussianblur>
+<fecomposite in="SourceGraphic" in2="blur" operator="over"></fecomposite>
+</filter>
+</defs>
+<!-- Grid (Simplified representation) -->
+<g class="pointer-events-auto" id="hex-grid" transform="translate(0, 50)">
+<!-- Tay Ho (Surplus) -->
+<polygon class="hex hex-surplus" points="400,200 450,171 500,200 500,257 450,286 400,257"></polygon>
+<polygon class="hex hex-surplus" points="450,114 500,85 550,114 550,171 500,200 450,171"></polygon>
+<!-- Ba Dinh (Deficit/Selected) -->
+<polygon class="hex hex-deficit hex-selected" points="500,314 550,285 600,314 600,371 550,400 500,371"></polygon>
+<!-- Cau Giay (Watch) -->
+<polygon class="hex hex-watch" points="300,314 350,285 400,314 400,371 350,400 300,371"></polygon>
+<!-- Dong Da -->
+<polygon class="hex" points="400,428 450,399 500,428 500,485 450,514 400,485"></polygon>
+<!-- Hoan Kiem -->
+<polygon class="hex" points="600,200 650,171 700,200 700,257 650,286 600,257"></polygon>
+</g>
+<!-- Flows -->
+<!-- Flow 1: Tay Ho to Ba Dinh -->
+<path class="flow-path" d="M 475 228 Q 500 250 525 342" filter="url(#glow)"></path>
+<!-- Floating Badge on Path -->
+<g transform="translate(450, 260)">
+<rect fill="rgba(255,255,255,0.9)" height="28" rx="14" stroke="#26fedc" stroke-width="1" width="130" x="0" y="0"></rect>
+<text fill="#006c49" font-family="Inter" font-size="12" font-weight="600" x="12" y="19">🚚 15 xe (12 min)</text>
+</g>
+</svg>
+</div>
+<!-- TOP APP BAR -->
+<header class="fixed top-0 w-full z-[100] flex justify-between items-center px-margin-desktop h-16 bg-surface/70 backdrop-blur-xl border-b border-black/5 shadow-[0_0_15px_rgba(16,185,129,0.1)]">
+<!-- Brand -->
+<div class="flex items-center gap-4">
+<div class="font-headline-md text-headline-md font-bold text-primary tracking-tight">GSM Command Center</div>
+<div class="h-6 w-px bg-outline-variant/50 mx-2"></div>
+<!-- Navigation Links (Web) -->
+<nav class="hidden md:flex gap-6">
+<a class="text-primary border-b-2 border-primary pb-1 font-bold" href="#">Dashboard</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors py-1" href="#">Proposals</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors py-1" href="#">Analytics</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors py-1" href="#">History</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors py-1" href="#">Zone Management</a>
+</nav>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-2">
+<!-- Search (On Left of actions as per JSON) -->
+<div class="relative mr-4 hidden lg:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">search</span>
+<input class="input-neon w-64 h-9 pl-9 pr-4 rounded-lg font-mono-data text-mono-data text-on-surface placeholder:text-outline/70" placeholder="Tìm kiếm khu vực..." type="text"/>
+</div>
+<button class="p-2 text-on-surface-variant hover:bg-black/5 rounded-full transition-all scale-95 active:scale-90">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">notifications</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:bg-black/5 rounded-full transition-all scale-95 active:scale-90">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">cloud</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:bg-black/5 rounded-full transition-all scale-95 active:scale-90 mr-2">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">thermostat</span>
+</button>
+<!-- Profile -->
+<div class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant ml-2">
+<img alt="Operator Profile" class="w-full h-full object-cover" data-alt="A small, professional avatar portrait of a technical operator in a command center, lit with soft, modern lighting against a clean, light-mode background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAj7w86mXGznW4VoIWxYZhcIqKJTEHmzqE9EgfqSCO4n9EzhfFuwt6ULsi0WoEYWMAss6Tb4eVyixwSSEQOdJZPIhWQwsRE8urDpVjqeVgbc21tt_zMv3KqIn2eOy4Dbz7pqmd-eGe-MtIpjBfSGAdKQWw-6ud-pJUr9Bcbm3fmckzLbJ3yKQt08L-TqKDfnJjo-bNz7ULAQxTqQZ72SpsfoNm14jHZPoanXo_xgl0FoQSAmIq9TII9"/>
+</div>
+</div>
+</header>
+<!-- SIDE NAV BAR (Hidden on mobile) -->
+<aside class="hidden md:flex fixed left-0 top-16 bottom-0 w-[280px] z-[90] flex-col p-panel-padding bg-surface/70 backdrop-blur-xl border-r border-black/5 shadow-xl translate-x-1 duration-200">
+<!-- Header area (JSON Subtext/Title) -->
+<div class="mb-8 flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-primary-container/20 flex items-center justify-center border border-primary/20">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">hub</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md font-black text-primary leading-tight">Xanh SM</h2>
+<div class="font-label-caps text-label-caps text-on-surface-variant/70">Operational Hub</div>
+</div>
+</div>
+<!-- Main Tabs -->
+<nav class="flex-1 flex flex-col gap-2">
+<a class="flex items-center gap-3 px-3 py-2.5 bg-primary-container text-on-primary-container rounded-lg font-bold" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">map</span>
+<span class="font-body-sm text-body-sm">Map</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:bg-primary/10 rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">description</span>
+<span class="font-body-sm text-body-sm">Proposals</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:bg-primary/10 rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">bar_chart</span>
+<span class="font-body-sm text-body-sm">Reports</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:bg-primary/10 rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">layers</span>
+<span class="font-body-sm text-body-sm">Zone Policy</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:bg-primary/10 rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">settings</span>
+<span class="font-body-sm text-body-sm">Settings</span>
+</a>
+</nav>
+<!-- CTA & Footer -->
+<div class="mt-auto flex flex-col gap-4 border-t border-outline-variant/30 pt-4">
+<button class="btn-primary-neon w-full py-2.5 rounded-lg font-label-caps text-label-caps flex justify-center items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">rocket_launch</span>
+                Deploy Rebalance
+            </button>
+<div class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-primary/10 rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">help</span>
+<span class="font-body-sm text-body-sm">Help</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-primary/10 rounded-lg transition-all text-error" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">logout</span>
+<span class="font-body-sm text-body-sm">Logout</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- MAIN CANVAS AREA -->
+<main class="absolute inset-0 pt-16 md:pl-[280px] pointer-events-none">
+<!-- Draggable Panel 1: Agent Suggestion -->
+<div class="draggable pointer-events-auto w-[340px] rounded-xl glass-panel active-glass-panel flex flex-col overflow-hidden" id="panel-agent" style="top: 24px; left: 24px;">
+<!-- Header / Drag Handle -->
+<div class="drag-handle bg-white/50 px-4 py-3 border-b border-black/5 flex items-center justify-between cursor-move">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary-fixed text-[20px]">smart_toy</span>
+<h3 class="font-headline-md text-[16px] font-bold text-primary">AI Agent Suggestion</h3>
+</div>
+<div class="flex gap-1">
+<button class="w-6 h-6 flex items-center justify-center hover:bg-black/5 rounded"><span class="material-symbols-outlined text-[16px]">remove</span></button>
+</div>
+</div>
+<div class="p-4 flex flex-col gap-4">
+<!-- Overview -->
+<div>
+<div class="font-label-caps text-label-caps text-outline mb-2 uppercase">City Overview - Hanoi</div>
+<div class="grid grid-cols-3 gap-2">
+<div class="bg-surface/50 border border-outline-variant/30 rounded p-2 text-center">
+<div class="text-[10px] text-outline mb-1">Surplus</div>
+<div class="font-mono-data text-mono-data text-primary-container font-bold">12</div>
+</div>
+<div class="bg-surface/50 border border-outline-variant/30 rounded p-2 text-center">
+<div class="text-[10px] text-outline mb-1">Balanced</div>
+<div class="font-mono-data text-mono-data text-on-surface font-bold">45</div>
+</div>
+<div class="bg-surface/50 border border-outline-variant/30 rounded p-2 text-center ring-1 ring-error/50">
+<div class="text-[10px] text-error mb-1">Deficit</div>
+<div class="font-mono-data text-mono-data text-error font-bold">3</div>
+</div>
+</div>
+</div>
+<!-- Impact Card -->
+<div class="bg-gradient-to-br from-primary-container/10 to-transparent border border-primary-container/30 rounded-lg p-3">
+<div class="flex justify-between items-center mb-2">
+<span class="font-body-sm text-body-sm font-semibold">Predicted Impact</span>
+<span class="font-mono-data text-[12px] bg-primary/10 text-primary px-1.5 py-0.5 rounded">+3.6% FFR</span>
+</div>
+<div class="flex items-center gap-3">
+<div class="flex-1">
+<div class="text-[11px] text-outline mb-1">Current ETA</div>
+<div class="font-mono-data text-body-sm text-on-surface">5.2 min</div>
+</div>
+<span class="chevron-arrow">&gt;&gt;</span>
+<div class="flex-1">
+<div class="text-[11px] text-outline mb-1">Post-Action</div>
+<div class="font-mono-data text-body-sm text-primary font-bold">3.8 min</div>
+</div>
+</div>
+</div>
+<!-- AI Reasoning -->
+<div class="border-t border-outline-variant/30 pt-3">
+<div class="font-label-caps text-[10px] text-outline mb-2">Reasoning Engine</div>
+<ul class="text-[12px] space-y-2 text-on-surface-variant">
+<li class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[14px] text-secondary mt-0.5">check_circle</span>
+<span>High demand spike detected in <strong class="text-on-surface">Ba Dinh</strong> due to event wrap-up.</span>
+</li>
+<li class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[14px] text-secondary mt-0.5">check_circle</span>
+<span>Idle fleet &gt; 15m in <strong class="text-on-surface">Tay Ho</strong> optimal for immediate dispatch.</span>
+</li>
+</ul>
+</div>
+<button class="btn-primary-neon w-full py-2 rounded font-label-caps text-label-caps mt-2">Approve Execution</button>
+</div>
+</div>
+<!-- Draggable Panel 2: Dispatch Board -->
+<div class="draggable pointer-events-auto w-[360px] rounded-xl glass-panel flex flex-col overflow-hidden" id="panel-dispatch" style="top: 24px; right: 24px;">
+<div class="drag-handle bg-white/50 px-4 py-3 border-b border-black/5 flex items-center justify-between cursor-move">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">swap_calls</span>
+<h3 class="font-headline-md text-[16px] font-bold text-on-surface">Active Rebalance</h3>
+</div>
+<div class="text-[12px] font-mono-data text-outline bg-black/5 px-2 py-1 rounded">2 Active</div>
+</div>
+<div class="p-2 flex flex-col gap-2 max-h-[400px] overflow-y-auto">
+<!-- Command Item 1 (Target: Ba Dinh) -->
+<div class="bg-surface/60 border border-secondary-fixed/50 rounded-lg p-3 ring-1 ring-secondary-fixed/20 shadow-[0_0_10px_rgba(38,254,220,0.1)]">
+<div class="flex justify-between items-center mb-2">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-secondary-fixed animate-pulse"></span>
+<span class="font-mono-data text-[12px] font-bold">CMD-8924</span>
+</div>
+<span class="text-[11px] font-mono-data bg-tertiary-container/20 text-tertiary-container px-1.5 py-0.5 rounded">40% Subsidy</span>
+</div>
+<div class="flex items-center justify-between mb-3 bg-white/50 p-2 rounded border border-black/5">
+<div class="text-center flex-1">
+<div class="text-[10px] text-outline mb-0.5">Source</div>
+<div class="font-bold text-[13px]">Tay Ho</div>
+</div>
+<div class="px-2 text-secondary-fixed font-bold">&gt;&gt;&gt;</div>
+<div class="text-center flex-1">
+<div class="text-[10px] text-outline mb-0.5">Target</div>
+<div class="font-bold text-[13px] text-primary">Ba Dinh</div>
+</div>
+</div>
+<div class="flex justify-between items-end">
+<div>
+<div class="text-[10px] text-outline mb-1">Fleet Allocation</div>
+<div class="flex gap-1">
+<!-- Inventory Chips -->
+<span class="bg-primary/10 text-primary border border-primary/20 text-[10px] px-2 py-0.5 rounded-full font-mono-data">VF8: 10</span>
+<span class="bg-primary/10 text-primary border border-primary/20 text-[10px] px-2 py-0.5 rounded-full font-mono-data">VF5: 5</span>
+</div>
+</div>
+<div class="font-mono-data text-[12px] text-outline">ETA: 8m</div>
+</div>
+</div>
+<!-- Command Item 2 -->
+<div class="bg-surface/40 border border-outline-variant/30 rounded-lg p-3 data-row">
+<div class="flex justify-between items-center mb-2">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span class="font-mono-data text-[12px] text-outline">CMD-8923</span>
+</div>
+</div>
+<div class="flex items-center justify-between mb-3 bg-white/30 p-2 rounded">
+<div class="text-center flex-1">
+<div class="font-semibold text-[13px] text-on-surface-variant">Cau Giay</div>
+</div>
+<div class="px-2 text-outline">&gt;&gt;</div>
+<div class="text-center flex-1">
+<div class="font-semibold text-[13px] text-on-surface-variant">Nam Tu Liem</div>
+</div>
+</div>
+<div class="flex gap-1">
+<span class="bg-black/5 text-on-surface-variant border border-black/10 text-[10px] px-2 py-0.5 rounded-full font-mono-data">VF5: 8</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Forecast Slider (Bottom Center) -->
+<div class="pointer-events-auto absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 z-50">
+<div class="font-label-caps text-[10px] text-on-surface-variant bg-white/80 px-2 py-1 rounded backdrop-blur border border-white/50 shadow-sm uppercase tracking-widest">Temporal Forecast Projection</div>
+<div class="glass-panel rounded-full px-6 py-2 flex items-center gap-6">
+<button class="font-mono-data text-[13px] font-bold text-primary bg-primary/10 px-3 py-1 rounded-full border border-primary/30 shadow-[0_0_8px_rgba(16,185,129,0.2)]">Live</button>
+<div class="w-8 h-px bg-outline-variant"></div>
+<button class="font-mono-data text-[13px] text-outline hover:text-on-surface transition-colors">+15m</button>
+<div class="w-8 h-px bg-outline-variant"></div>
+<button class="font-mono-data text-[13px] text-outline hover:text-on-surface transition-colors">+30m</button>
+<div class="w-8 h-px bg-outline-variant"></div>
+<button class="font-mono-data text-[13px] text-outline hover:text-on-surface transition-colors">+60m</button>
+</div>
+</div>
+</main>
+<!-- Simple Drag Logic Script -->
+<script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const draggables = document.querySelectorAll('.draggable');
+            let zIndexCounter = 100;
+
+            draggables.forEach(panel => {
+                const handle = panel.querySelector('.drag-handle');
+                let isDragging = false;
+                let offsetX, offsetY;
+
+                handle.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    zIndexCounter++;
+                    panel.style.zIndex = zIndexCounter;
+                    
+                    // Bring to front visual cue
+                    draggables.forEach(p => p.classList.remove('active-glass-panel'));
+                    panel.classList.add('active-glass-panel');
+
+                    const rect = panel.getBoundingClientRect();
+                    offsetX = e.clientX - rect.left;
+                    offsetY = e.clientY - rect.top;
+                    
+                    document.body.style.userSelect = 'none'; // Prevent text selection
+                });
+
+                document.addEventListener('mousemove', (e) => {
+                    if (!isDragging) return;
+                    
+                    // Constrain to viewport loosely
+                    let newX = e.clientX - offsetX;
+                    let newY = e.clientY - offsetY;
+                    
+                    panel.style.left = `${newX}px`;
+                    panel.style.top = `${newY}px`;
+                    panel.style.right = 'auto'; // Clear right positioning if set initially
+                });
+
+                document.addEventListener('mouseup', () => {
+                    isDragging = false;
+                    document.body.style.userSelect = '';
+                });
+            });
+        });
+    </script>
+</body></html>

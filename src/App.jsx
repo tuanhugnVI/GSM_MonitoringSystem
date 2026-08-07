@@ -1,0 +1,170 @@
+import React, { useState } from 'react';
+import { initialZones, initialCommands, initialProposals, initialAlerts, initialAnalytics } from './data/mockData';
+import Header from './components/Header';
+import Sidebar from './components/Sidebar';
+import MapArea from './components/MapArea';
+import AgentSuggestionPanel from './components/AgentSuggestionPanel';
+import DispatchBoardPanel from './components/DispatchBoardPanel';
+import TemporalForecastBar from './components/TemporalForecastBar';
+import ZoneDetailModal from './components/ZoneDetailModal';
+import DeployRebalanceModal from './components/DeployRebalanceModal';
+import NotificationsDrawer from './components/NotificationsDrawer';
+import ProposalsView from './components/ProposalsView';
+import AnalyticsView from './components/AnalyticsView';
+import HistoryView from './components/HistoryView';
+import ZoneManagementView from './components/ZoneManagementView';
+import { CheckCircle2 } from 'lucide-react';
+
+export default function App() {
+  const [currentView, setCurrentView] = useState('dashboard');
+  const [lang, setLang] = useState('vi');
+
+  const [zones, setZones] = useState(initialZones);
+  const [commands, setCommands] = useState(initialCommands);
+  const [proposals, setProposals] = useState(initialProposals);
+  const [alerts, setAlerts] = useState(initialAlerts);
+  const [analytics, setAnalytics] = useState(initialAnalytics);
+
+  const [selectedZoneId, setSelectedZoneId] = useState(null);
+  const [forecastTime, setForecastTime] = useState('live');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const [isDeployModalOpen, setIsDeployModalOpen] = useState(false);
+  const [isAlertsOpen, setIsAlertsOpen] = useState(false);
+  const [isProposalExecuted, setIsProposalExecuted] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
+  const [layerToggles, setLayerToggles] = useState({
+    hexGrid: true,
+    flowArcs: true,
+    chargers: true,
+  });
+
+  const [toastMessage, setToastMessage] = useState(null);
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => { setToastMessage(null); }, 4000);
+  };
+
+  const toggleLanguage = () => {
+    setLang(prev => (prev === 'vi' ? 'en' : 'vi'));
+  };
+
+  const handleToggleLayer = (layerKey) => {
+    setLayerToggles(prev => ({ ...prev, [layerKey]: !prev[layerKey] }));
+  };
+
+  const handleApproveProposal = () => {
+    if (isProposalExecuted) return;
+    setZones(prevZones =>
+      prevZones.map(z => {
+        if (z.id === 'ba-dinh') return { ...z, status: 'balanced', surplusCount: 0, activeFleet: z.activeFleet + 8, demandIndex: 62 };
+        if (z.id === 'tay-ho') return { ...z, surplusCount: 4, activeFleet: z.activeFleet - 8 };
+        return z;
+      })
+    );
+    const newCmd = {
+      id: 'CMD-8925', sourceZoneId: 'tay-ho', targetZoneId: 'ba-dinh',
+      sourceName: lang === 'vi' ? 'Tây Hồ' : 'Tay Ho', targetName: lang === 'vi' ? 'Ba Đình' : 'Ba Dinh',
+      sourceRemainingFleet: '7/15 xe còn lại', fleetAllocation: { VF8: 10, VF5: 5 },
+      subsidy: 'Trợ giá 40%', eta: '8p', status: 'active', createdTime: 'Vừa tạo'
+    };
+    setCommands(prev => [newCmd, ...prev]);
+    setProposals(prev => prev.map(p => (p.id === 'PROP-102' ? { ...p, status: 'approved' } : p)));
+    setAnalytics(prev => ({ ...prev, activeDispatches: prev.activeDispatches + 1, currentFFR: 98.2, deficitZonesCount: 0, avgETA: 3.8 }));
+    setIsProposalExecuted(true);
+    showToast(lang === 'vi' ? '✓ Đã phê duyệt phương án AI! 15 xe VinFast đang di chuyển từ Tây Hồ sang Ba Đình.' : '✓ Approved AI proposal! 15 VinFast EVs dispatching from Tay Ho to Ba Dinh.');
+  };
+
+  const handleDeployCommand = (newCmd) => {
+    setCommands(prev => [newCmd, ...prev]);
+    showToast(lang === 'vi' ? `✓ Lệnh ${newCmd.id} đã phát hành: ${newCmd.sourceName} ➔ ${newCmd.targetName}` : `✓ Command ${newCmd.id} dispatched: ${newCmd.sourceName} ➔ ${newCmd.targetName}`);
+  };
+
+  const handleToggleCommandStatus = (cmdId) => {
+    setCommands(prev => prev.map(c => {
+      if (c.id === cmdId) { const nextStatus = c.status === 'active' ? 'paused' : 'active'; return { ...c, status: nextStatus }; }
+      return c;
+    }));
+  };
+
+  const handleCancelCommand = (cmdId) => {
+    setCommands(prev => prev.filter(c => c.id !== cmdId));
+    showToast(lang === 'vi' ? `Lệnh ${cmdId} đã được hủy` : `Command ${cmdId} cancelled`);
+  };
+
+  const handleUpdateZoneTarget = (zoneId, newTarget) => {
+    setZones(prev => prev.map(z => (z.id === zoneId ? { ...z, targetFleet: newTarget } : z)));
+    showToast(lang === 'vi' ? 'Đã cập nhật chỉ tiêu khu vực' : 'Updated zone quota');
+  };
+
+  const searchedZones = zones.filter(z => z.name.toLowerCase().includes(searchTerm.toLowerCase()) || z.nameEn.toLowerCase().includes(searchTerm.toLowerCase()));
+  const selectedZone = zones.find(z => z.id === selectedZoneId) || null;
+  const surplusZones = zones.filter(z => z.status === 'surplus').length;
+  const deficitZones = zones.filter(z => z.status === 'deficit').length;
+  const balancedZones = zones.filter(z => z.status === 'balanced' || z.status === 'watch').length;
+
+  return (
+    <div className="h-screen w-screen overflow-hidden bg-[#f9f9f9] text-[#1b1b1b] font-sans relative">
+      <Header currentView={currentView} onNavigate={setCurrentView} lang={lang} onToggleLang={toggleLanguage} searchTerm={searchTerm} onSearchChange={setSearchTerm} alerts={alerts} onOpenAlerts={() => setIsAlertsOpen(true)} />
+      <Sidebar 
+        currentView={currentView} 
+        onNavigate={setCurrentView} 
+        lang={lang} 
+        onOpenDeployModal={() => setIsDeployModalOpen(true)} 
+        layerToggles={layerToggles} 
+        onToggleLayer={handleToggleLayer}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+      />
+
+      {currentView === 'dashboard' && (
+        <main className={`absolute inset-0 pt-16 transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
+          <MapArea zones={searchedZones} selectedZoneId={selectedZoneId} onSelectZone={z => setSelectedZoneId(z.id)} commands={commands} lang={lang} layerToggles={layerToggles} forecastTime={forecastTime} onAddZone={(newZone) => setZones([...zones, newZone])} />
+          
+          <div className="relative w-full h-full pointer-events-none">
+            <AgentSuggestionPanel lang={lang} surplusCount={surplusZones} balancedCount={balancedZones} deficitCount={deficitZones} onApproveProposal={handleApproveProposal} isExecuted={isProposalExecuted} />
+            <DispatchBoardPanel commands={commands} lang={lang} onOpenDeployModal={() => setIsDeployModalOpen(true)} onToggleCommandStatus={handleToggleCommandStatus} onCancelCommand={handleCancelCommand} />
+            <TemporalForecastBar forecastTime={forecastTime} onSelectForecast={setForecastTime} lang={lang} />
+          </div>
+        </main>
+      )}
+
+      {currentView === 'proposals' && (
+        <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
+          <ProposalsView proposals={proposals} onApprove={id => { setProposals(prev => prev.map(p => p.id === id ? { ...p, status: 'approved' } : p)); showToast(lang === 'vi' ? `Đã duyệt ${id}` : `Approved ${id}`); }} onReject={id => { setProposals(prev => prev.map(p => p.id === id ? { ...p, status: 'rejected' } : p)); }} lang={lang} />
+        </div>
+      )}
+
+      {currentView === 'analytics' && (
+        <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
+          <AnalyticsView summary={analytics} lang={lang} />
+        </div>
+      )}
+
+      {currentView === 'history' && (
+        <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
+          <HistoryView commands={commands} lang={lang} />
+        </div>
+      )}
+
+      {currentView === 'zones' && (
+        <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
+          <ZoneManagementView zones={zones} onUpdateZoneTarget={handleUpdateZoneTarget} lang={lang} />
+        </div>
+      )}
+
+      <ZoneDetailModal zone={selectedZone} onClose={() => setSelectedZoneId(null)} lang={lang} onQuickDispatch={zone => { setIsDeployModalOpen(true); }} />
+      <DeployRebalanceModal isOpen={isDeployModalOpen} onClose={() => setIsDeployModalOpen(false)} zones={zones} lang={lang} onDeploy={handleDeployCommand} />
+      <NotificationsDrawer isOpen={isAlertsOpen} onClose={() => setIsAlertsOpen(false)} alerts={alerts} onMarkAllAsRead={() => { setAlerts(prev => prev.map(a => ({ ...a, read: true }))); showToast(lang === 'vi' ? 'Đã đánh dấu tất cả là đã đọc' : 'Marked all as read'); }} lang={lang} />
+
+      {toastMessage && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[200] bg-[#006c49] text-white px-5 py-2.5 rounded-full shadow-2xl border border-[#26fedc] flex items-center gap-2 text-xs font-mono font-bold animate-bounce">
+          <CheckCircle2 className="w-4 h-4 text-[#26fedc]" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+    </div>
+  );
+}

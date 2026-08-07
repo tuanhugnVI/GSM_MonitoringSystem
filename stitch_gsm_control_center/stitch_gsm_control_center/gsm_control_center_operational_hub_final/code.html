@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+
+<html class="light" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Trung tâm điều hành GSM - Xanh SM</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&amp;family=Outfit:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary-container": "#c79d15",
+                        "surface-container-highest": "#e2e2e2",
+                        "on-primary-fixed-variant": "#005236",
+                        "error": "#ba1a1a",
+                        "surface-container-lowest": "#ffffff",
+                        "on-background": "#1b1b1b",
+                        "on-secondary-fixed": "#00201a",
+                        "tertiary": "#755b00",
+                        "surface": "#f9f9f9",
+                        "secondary": "#006b5b",
+                        "secondary-fixed": "#26fedc",
+                        "inverse-on-surface": "#f1f1f1",
+                        "on-primary-container": "#00422b",
+                        "surface-tint": "#006c49",
+                        "on-error": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "on-secondary-container": "#007261",
+                        "on-tertiary-fixed": "#241a00",
+                        "surface-container": "#eeeeee",
+                        "on-secondary-fixed-variant": "#005144",
+                        "tertiary-fixed-dim": "#eec13d",
+                        "on-tertiary-container": "#483700",
+                        "on-surface": "#1b1b1b",
+                        "tertiary-fixed": "#ffdf90",
+                        "outline": "#6c7a71",
+                        "inverse-surface": "#303030",
+                        "on-surface-variant": "#3c4a42",
+                        "primary-container": "#10b981",
+                        "primary": "#006c49",
+                        "on-tertiary-fixed-variant": "#584400",
+                        "surface-bright": "#f9f9f9",
+                        "on-primary": "#ffffff",
+                        "on-tertiary": "#ffffff",
+                        "inverse-primary": "#4edea3",
+                        "on-primary-fixed": "#002113",
+                        "secondary-container": "#26fedc",
+                        "outline-variant": "#bbcabf",
+                        "primary-fixed-dim": "#4edea3",
+                        "surface-variant": "#e2e2e2",
+                        "surface-dim": "#dadada",
+                        "error-container": "#ffdad6",
+                        "on-error-container": "#93000a",
+                        "secondary-fixed-dim": "#00dfc1",
+                        "background": "#f9f9f9",
+                        "primary-fixed": "#6ffbbe",
+                        "surface-container-low": "#f3f3f3",
+                        "surface-container-high": "#e8e8e8",
+                        
+                        "neon-cyan": "#26fedc",
+                        "neon-green": "#10b981"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "margin-mobile": "16px",
+                        "margin-desktop": "32px",
+                        "gutter": "16px",
+                        "unit": "4px",
+                        "panel-padding": "24px"
+                    },
+                    "fontFamily": {
+                        "mono-data": ["Inter", "monospace"],
+                        "body-sm": ["Inter", "sans-serif"],
+                        "headline-lg": ["Outfit", "sans-serif"],
+                        "headline-lg-mobile": ["Outfit", "sans-serif"],
+                        "label-caps": ["Inter", "sans-serif"],
+                        "headline-md": ["Outfit", "sans-serif"],
+                        "display-lg": ["Outfit", "sans-serif"],
+                        "body-lg": ["Inter", "sans-serif"]
+                    },
+                    "fontSize": {
+                        "mono-data": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "700" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .glass-panel {
+            background-color: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px 0 rgba(16, 185, 129, 0.05);
+        }
+        
+        .active-glass-panel {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.1), 0 8px 32px 0 rgba(16, 185, 129, 0.05);
+            border: 1px solid rgba(38, 254, 220, 0.3);
+        }
+
+        .neon-text-glow {
+            text-shadow: 0 0 8px rgba(38, 254, 220, 0.5);
+        }
+
+        .btn-primary-neon {
+            background-color: theme('colors.primary');
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .btn-primary-neon:hover {
+            box-shadow: 0 0 15px theme('colors.secondary-fixed');
+            background-color: theme('colors.surface-tint');
+        }
+
+        .btn-ghost-neon {
+            background-color: transparent;
+            border: 1px solid theme('colors.secondary-fixed');
+            color: theme('colors.primary');
+            transition: all 0.3s ease;
+        }
+        .btn-ghost-neon:hover {
+            background-color: rgba(38, 254, 220, 0.1);
+        }
+
+        .input-neon {
+            border: 1px solid theme('colors.outline-variant');
+            border-bottom: 2px solid theme('colors.outline');
+            background-color: rgba(255,255,255,0.5);
+            transition: all 0.3s ease;
+        }
+        .input-neon:focus {
+            border-color: theme('colors.secondary-fixed');
+            box-shadow: 0 2px 8px rgba(38, 254, 220, 0.2);
+            outline: none;
+        }
+
+        .data-row {
+            transition: background-color 0.2s ease;
+        }
+        .data-row:hover {
+            background-color: rgba(38, 254, 220, 0.1);
+        }
+
+        .map-layer {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            background-color: #0f172a; /* Slate 900 for shader base */
+        }
+
+        #shader-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        #threejs-container {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* H3 Grid SVG Styles */
+        .hex { fill: rgba(255,255,255,0.4); stroke: rgba(0,0,0,0.1); stroke-width: 1; transition: all 0.3s; cursor: pointer; }
+        .hex:hover { fill: rgba(255,255,255,0.7); stroke: theme('colors.secondary-fixed'); stroke-width: 2; }
+        .hex-surplus { fill: rgba(16, 185, 129, 0.4); stroke: theme('colors.primary-container'); }
+        .hex-watch { fill: rgba(199, 157, 21, 0.4); stroke: theme('colors.tertiary-container'); }
+        .hex-deficit { fill: rgba(186, 26, 26, 0.4); stroke: theme('colors.error'); }
+        .hex-selected { fill: rgba(38, 254, 220, 0.2); stroke: theme('colors.secondary-fixed'); stroke-width: 3; filter: drop-shadow(0 0 12px #00F5D4); }
+
+        .chevron-arrow {
+            color: theme('colors.secondary-fixed');
+            font-weight: 700;
+            letter-spacing: -2px;
+        }
+
+        /* Draggable Panel Styles */
+        .draggable {
+            position: absolute;
+            cursor: grab;
+            z-index: 50;
+        }
+        .draggable:active {
+            cursor: grabbing;
+        }
+        .drag-handle {
+            cursor: grab;
+        }
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+        
+        /* Custom Scrollbar for panels */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: theme('colors.outline-variant');
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: theme('colors.outline');
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface h-screen w-screen overflow-hidden font-body-sm text-body-sm">
+<!-- MAP LAYER -->
+<div class="map-layer">
+<!-- Shader Canvas Base Layer -->
+<canvas id="shader-canvas"></canvas>
+<!-- Placeholder for actual map image, using div with bg image on top of shader for context (opacity adjusted) -->
+<div class="absolute inset-0 w-full h-full bg-cover bg-center opacity-40 mix-blend-screen pointer-events-none" data-alt="A highly detailed top-down map of Hanoi city in a bright, modern light-mode style." data-location="Hanoi" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBq79I6P__3WvbDO8LW3BcqnN5YEtrbJHohJpqu0vQxeXpLX7CRjJRXeCmjgpTOmq-ZGVSpvTPq9TZNexrDHEx2Dff-UKqFhwA8JmtO_xz7djQrWi9Q_IJ9FeFnTXeb4DPht7LwGXB90hU24kxqXcmjcHRkzGUXrd60nLzzDZj-OhWrmJwTZeRZR4i6eQpTtw1cVow3V0Ydt_-91semLNBxSQJTpm2LDPzvY8xujFNFh76HRPq0c4OQ')"></div>
+<!-- ThreeJS Container for Flows -->
+<div id="threejs-container"></div>
+<!-- SVG Overlay for H3 Grid -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none z-20" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<filter height="140%" id="glow" width="140%" x="-20%" y="-20%">
+<fegaussianblur result="blur" stddeviation="5"></fegaussianblur>
+<fecomposite in="SourceGraphic" in2="blur" operator="over"></fecomposite>
+</filter>
+</defs>
+<!-- Grid -->
+<g class="pointer-events-auto" id="hex-grid" transform="translate(0, 50)">
+<!-- Tây Hồ (Surplus) -->
+<polygon class="hex hex-surplus" points="400,200 450,171 500,200 500,257 450,286 400,257"></polygon>
+<polygon class="hex hex-surplus" points="450,114 500,85 550,114 550,171 500,200 450,171"></polygon>
+<!-- Ba Đình (Deficit/Selected) -->
+<polygon class="hex hex-deficit hex-selected" points="500,314 550,285 600,314 600,371 550,400 500,371"></polygon>
+<!-- Cầu Giấy (Watch) -->
+<polygon class="hex hex-watch" points="300,314 350,285 400,314 400,371 350,400 300,371"></polygon>
+<!-- Đống Đa -->
+<polygon class="hex" points="400,428 450,399 500,428 500,485 450,514 400,485"></polygon>
+<!-- Hoàn Kiếm -->
+<polygon class="hex" points="600,200 650,171 700,200 700,257 650,286 600,257"></polygon>
+</g>
+</svg>
+</div>
+<!-- TOP APP BAR -->
+<header class="fixed top-0 w-full z-[100] flex justify-between items-center px-margin-desktop h-16 bg-surface/70 backdrop-blur-xl border-b border-black/5 shadow-[0_0_15px_rgba(16,185,129,0.1)]">
+<!-- Brand -->
+<div class="flex items-center gap-4">
+<div class="font-headline-md text-headline-md font-bold text-primary tracking-tight">Trung tâm điều hành GSM</div>
+<div class="h-6 w-px bg-outline-variant/50 mx-2"></div>
+<!-- Navigation Links (Web) -->
+<nav class="hidden md:flex gap-6">
+<a class="text-primary border-b-2 border-primary pb-1 font-bold" href="#">Bảng điều khiển</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors py-1" href="#">Đề xuất</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors py-1" href="#">Phân tích</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors py-1" href="#">Lịch sử</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors py-1" href="#">Quản lý khu vực</a>
+</nav>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-2">
+<!-- Search -->
+<div class="relative mr-4 hidden lg:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">search</span>
+<input class="input-neon w-64 h-9 pl-9 pr-4 rounded-lg font-mono-data text-mono-data text-on-surface placeholder:text-outline/70" placeholder="Tìm kiếm khu vực..." type="text"/>
+</div>
+<button class="p-2 text-on-surface-variant hover:bg-black/5 rounded-full transition-all scale-95 active:scale-90">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">notifications</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:bg-black/5 rounded-full transition-all scale-95 active:scale-90">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">cloud</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:bg-black/5 rounded-full transition-all scale-95 active:scale-90 mr-2">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">thermostat</span>
+</button>
+<!-- Profile -->
+<div class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant ml-2">
+<img alt="Hồ sơ điều hành viên" class="w-full h-full object-cover" data-alt="Hồ sơ điều hành viên" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAj7w86mXGznW4VoIWxYZhcIqKJTEHmzqE9EgfqSCO4n9EzhfFuwt6ULsi0WoEYWMAss6Tb4eVyixwSSEQOdJZPIhWQwsRE8urDpVjqeVgbc21tt_zMv3KqIn2eOy4Dbz7pqmd-eGe-MtIpjBfSGAdKQWw-6ud-pJUr9Bcbm3fmckzLbJ3yKQt08L-TqKDfnJjo-bNz7ULAQxTqQZ72SpsfoNm14jHZPoanXo_xgl0FoQSAmIq9TII9"/>
+</div>
+</div>
+</header>
+<!-- SIDE NAV BAR -->
+<aside class="hidden md:flex fixed left-0 top-16 bottom-0 w-[280px] z-[90] flex-col p-panel-padding bg-surface/70 backdrop-blur-xl border-r border-black/5 shadow-xl translate-x-1 duration-200">
+<div class="mb-8 flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-primary-container/20 flex items-center justify-center border border-primary/20">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">hub</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md font-black text-primary leading-tight">Xanh SM</h2>
+<div class="font-label-caps text-label-caps text-on-surface-variant/70">Trung tâm điều hành</div>
+</div>
+</div>
+<nav class="flex-1 flex flex-col gap-2">
+<a class="flex items-center gap-3 px-3 py-2.5 bg-primary-container text-on-primary-container rounded-lg font-bold" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">map</span>
+<span class="font-body-sm text-body-sm">Bản đồ</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:bg-primary/10 rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">description</span>
+<span class="font-body-sm text-body-sm">Đề xuất</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:bg-primary/10 rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">bar_chart</span>
+<span class="font-body-sm text-body-sm">Báo cáo</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:bg-primary/10 rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">layers</span>
+<span class="font-body-sm text-body-sm">Chính sách khu vực</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:bg-primary/10 rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">settings</span>
+<span class="font-body-sm text-body-sm">Cài đặt</span>
+</a>
+</nav>
+<div class="mt-auto flex flex-col gap-4 border-t border-outline-variant/30 pt-4">
+<button class="btn-primary-neon w-full py-2.5 rounded-lg font-label-caps text-label-caps flex justify-center items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">rocket_launch</span>
+                Triển khai điều chuyển
+            </button>
+<div class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-primary/10 rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">help</span>
+<span class="font-body-sm text-body-sm">Trợ giúp</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-primary/10 rounded-lg transition-all text-error" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">logout</span>
+<span class="font-body-sm text-body-sm">Đăng xuất</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- MAIN CANVAS AREA -->
+<main class="absolute inset-0 pt-16 md:pl-[280px] pointer-events-none">
+<!-- Draggable Panel 1: Agent Suggestion -->
+<div class="draggable pointer-events-auto w-[340px] rounded-xl glass-panel active-glass-panel flex flex-col overflow-hidden" id="panel-agent" style="top: 24px; left: 24px;">
+<div class="drag-handle bg-white/50 px-4 py-3 border-b border-black/5 flex items-center justify-between cursor-move">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary-fixed text-[20px]">smart_toy</span>
+<h3 class="font-headline-md text-[16px] font-bold text-primary">Bảng Gợi ý Agent</h3>
+</div>
+<div class="flex gap-1">
+<button class="w-6 h-6 flex items-center justify-center hover:bg-black/5 rounded"><span class="material-symbols-outlined text-[16px]">remove</span></button>
+</div>
+</div>
+<div class="p-4 flex flex-col gap-4">
+<!-- Overview -->
+<div>
+<div class="font-label-caps text-label-caps text-outline mb-2 uppercase">Tổng quan thành phố - Hà Nội</div>
+<div class="grid grid-cols-3 gap-2">
+<div class="bg-surface/50 border border-outline-variant/30 rounded p-2 text-center">
+<div class="text-[10px] text-outline mb-1">Dư thừa</div>
+<div class="font-mono-data text-mono-data text-primary-container font-bold">12</div>
+</div>
+<div class="bg-surface/50 border border-outline-variant/30 rounded p-2 text-center">
+<div class="text-[10px] text-outline mb-1">Cân bằng</div>
+<div class="font-mono-data text-mono-data text-on-surface font-bold">45</div>
+</div>
+<div class="bg-surface/50 border border-outline-variant/30 rounded p-2 text-center ring-1 ring-error/50">
+<div class="text-[10px] text-error mb-1">Thiếu hụt</div>
+<div class="font-mono-data text-mono-data text-error font-bold">3</div>
+</div>
+</div>
+</div>
+<!-- Impact Card -->
+<div class="bg-gradient-to-br from-primary-container/10 to-transparent border border-primary-container/30 rounded-lg p-3">
+<div class="flex justify-between items-center mb-2">
+<span class="font-body-sm text-body-sm font-semibold">Dự báo tác động</span>
+<div class="flex gap-1">
+<span class="font-mono-data text-[12px] bg-primary/20 text-primary px-1.5 py-0.5 rounded font-bold">+3.6% FFR</span>
+<span class="font-mono-data text-[12px] bg-error/10 text-error px-1.5 py-0.5 rounded font-bold">-8 xe</span>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<div class="flex-1">
+<div class="text-[11px] text-outline mb-1">ETA hiện tại</div>
+<div class="font-mono-data text-body-sm text-on-surface">5.2 phút</div>
+</div>
+<span class="chevron-arrow">&gt;&gt;</span>
+<div class="flex-1">
+<div class="text-[11px] text-outline mb-1">Sau hành động</div>
+<div class="font-mono-data text-body-sm text-primary font-bold">3.8 phút</div>
+</div>
+</div>
+</div>
+<!-- AI Reasoning -->
+<div class="border-t border-outline-variant/30 pt-3">
+<div class="font-label-caps text-[10px] text-outline mb-2">Động cơ suy luận</div>
+<ul class="text-[12px] space-y-2 text-on-surface-variant">
+<li class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[14px] text-secondary mt-0.5">check_circle</span>
+<span>Phát hiện nhu cầu tăng cao tại <strong class="text-on-surface">Ba Đình</strong> do kết thúc sự kiện.</span>
+</li>
+<li class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[14px] text-secondary mt-0.5">check_circle</span>
+<span>Đội xe nhàn rỗi &gt; 15p tại <strong class="text-on-surface">Tây Hồ</strong> tối ưu để điều phối ngay.</span>
+</li>
+</ul>
+</div>
+<button class="btn-primary-neon w-full py-2 rounded font-label-caps text-label-caps mt-2">Phê duyệt thực thi</button>
+</div>
+</div>
+<!-- Draggable Panel 2: Dispatch Board -->
+<div class="draggable pointer-events-auto w-[360px] rounded-xl glass-panel flex flex-col overflow-hidden" id="panel-dispatch" style="top: 24px; right: 24px;">
+<div class="drag-handle bg-white/50 px-4 py-3 border-b border-black/5 flex items-center justify-between cursor-move">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">swap_calls</span>
+<h3 class="font-headline-md text-[16px] font-bold text-on-surface">Bảng Điều chuyển</h3>
+</div>
+<div class="text-[12px] font-mono-data text-outline bg-black/5 px-2 py-1 rounded">2 Hoạt động</div>
+</div>
+<div class="p-2 flex flex-col gap-2 max-h-[400px] overflow-y-auto">
+<!-- Command Item 1 (Target: Ba Dinh) -->
+<div class="bg-surface/60 border border-secondary-fixed/50 rounded-lg p-3 ring-1 ring-secondary-fixed/20 shadow-[0_0_10px_rgba(38,254,220,0.1)]">
+<div class="flex justify-between items-center mb-2">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-secondary-fixed animate-pulse"></span>
+<span class="font-mono-data text-[12px] font-bold">CMD-8924</span>
+</div>
+<span class="text-[11px] font-mono-data bg-tertiary-container/20 text-tertiary-container px-1.5 py-0.5 rounded">Trợ giá 40%</span>
+</div>
+<div class="flex items-center justify-between mb-3 bg-white/50 p-2 rounded border border-black/5">
+<div class="text-center flex-1">
+<div class="text-[10px] text-outline mb-0.5">Nguồn</div>
+<div class="font-bold text-[13px]">Tây Hồ</div>
+<div class="text-[9px] text-outline mt-1 font-mono-data bg-black/5 px-1 py-0.5 rounded inline-block">7/15 xe còn lại</div>
+</div>
+<div class="px-2 text-secondary-fixed font-bold">&gt;&gt;&gt;</div>
+<div class="text-center flex-1">
+<div class="text-[10px] text-outline mb-0.5">Đích</div>
+<div class="font-bold text-[13px] text-primary">Ba Đình</div>
+</div>
+</div>
+<div class="flex justify-between items-end">
+<div>
+<div class="text-[10px] text-outline mb-1">Phân bổ xe</div>
+<div class="flex gap-1">
+<span class="bg-primary/10 text-primary border border-primary/20 text-[10px] px-2 py-0.5 rounded-full font-mono-data">VF8: 10</span>
+<span class="bg-primary/10 text-primary border border-primary/20 text-[10px] px-2 py-0.5 rounded-full font-mono-data">VF5: 5</span>
+</div>
+</div>
+<div class="font-mono-data text-[12px] text-outline">ETA: 8p</div>
+</div>
+</div>
+<!-- Command Item 2 -->
+<div class="bg-surface/40 border border-outline-variant/30 rounded-lg p-3 data-row">
+<div class="flex justify-between items-center mb-2">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span class="font-mono-data text-[12px] text-outline">CMD-8923</span>
+</div>
+</div>
+<div class="flex items-center justify-between mb-3 bg-white/30 p-2 rounded">
+<div class="text-center flex-1">
+<div class="font-semibold text-[13px] text-on-surface-variant">Cầu Giấy</div>
+<div class="text-[9px] text-outline mt-1 font-mono-data bg-black/5 px-1 py-0.5 rounded inline-block">12/20 xe còn lại</div>
+</div>
+<div class="px-2 text-outline">&gt;&gt;</div>
+<div class="text-center flex-1">
+<div class="font-semibold text-[13px] text-on-surface-variant">Nam Từ Liêm</div>
+</div>
+</div>
+<div class="flex gap-1">
+<span class="bg-black/5 text-on-surface-variant border border-black/10 text-[10px] px-2 py-0.5 rounded-full font-mono-data">VF5: 8</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Forecast Slider (Bottom Center) -->
+<div class="pointer-events-auto absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 z-50">
+<div class="font-label-caps text-[10px] text-on-surface-variant bg-white/80 px-2 py-1 rounded backdrop-blur border border-white/50 shadow-sm uppercase tracking-widest">Thanh Dự báo (Temporal Forecast)</div>
+<div class="glass-panel rounded-full px-6 py-2 flex items-center gap-6">
+<button class="font-mono-data text-[13px] font-bold text-primary bg-primary/10 px-3 py-1 rounded-full border border-primary/30 shadow-[0_0_8px_rgba(16,185,129,0.2)]">Trực tiếp</button>
+<div class="w-8 h-px bg-outline-variant"></div>
+<button class="font-mono-data text-[13px] text-outline hover:text-on-surface transition-colors">+15p</button>
+<div class="w-8 h-px bg-outline-variant"></div>
+<button class="font-mono-data text-[13px] text-outline hover:text-on-surface transition-colors">+30p</button>
+<div class="w-8 h-px bg-outline-variant"></div>
+<button class="font-mono-data text-[13px] text-outline hover:text-on-surface transition-colors">+60p</button>
+</div>
+</div>
+</main>
+<!-- Simple Drag Logic Script -->
+<script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const draggables = document.querySelectorAll('.draggable');
+            let zIndexCounter = 100;
+
+            draggables.forEach(panel => {
+                const handle = panel.querySelector('.drag-handle');
+                let isDragging = false;
+                let offsetX, offsetY;
+
+                handle.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    zIndexCounter++;
+                    panel.style.zIndex = zIndexCounter;
+                    
+                    draggables.forEach(p => p.classList.remove('active-glass-panel'));
+                    panel.classList.add('active-glass-panel');
+
+                    const rect = panel.getBoundingClientRect();
+                    offsetX = e.clientX - rect.left;
+                    offsetY = e.clientY - rect.top;
+                    
+                    document.body.style.userSelect = 'none';
+                });
+
+                document.addEventListener('mousemove', (e) => {
+                    if (!isDragging) return;
+                    let newX = e.clientX - offsetX;
+                    let newY = e.clientY - offsetY;
+                    panel.style.left = `${newX}px`;
+                    panel.style.top = `${newY}px`;
+                    panel.style.right = 'auto';
+                });
+
+                document.addEventListener('mouseup', () => {
+                    isDragging = false;
+                    document.body.style.userSelect = '';
+                });
+            });
+        });
+    </script>
+<!-- Scripts for Animations -->
+<script>
+    // --- Tactical Background Shader ---
+    const canvas = document.getElementById('shader-canvas');
+    const gl = canvas.getContext('webgl');
+
+    if (gl) {
+        // Vertex shader
+        const vsSource = `
+            attribute vec4 aVertexPosition;
+            varying vec2 v_texCoord;
+            void main() {
+                gl_Position = aVertexPosition;
+                v_texCoord = aVertexPosition.xy * 0.5 + 0.5;
+            }
+        `;
+
+        // Fragment shader (ANIMATION_39)
+        const fsSource = `
+            precision highp float;
+            uniform float u_time;
+            uniform vec2 u_resolution;
+            varying vec2 v_texCoord;
+
+            // Simplex 2D noise
+            vec3 permute(vec3 x) { return mod(((x*34.0)+1.0)*x, 289.0); }
+            float snoise(vec2 v){
+              const vec4 C = vec4(0.211324865405187, 0.366025403784439,
+                       -0.577350269189626, 0.024390243902439);
+              vec2 i  = floor(v + dot(v, C.yy) );
+              vec2 x0 = v -   i + dot(i, C.xx);
+              vec2 i1;
+              i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+              vec4 x12 = x0.xyxy + C.xxzz;
+              x12.xy -= i1;
+              i = mod(i, 289.0);
+              vec3 p = permute( permute( i.y + vec3(0.0, i1.y, 1.0 ))
+              + i.x + vec3(0.0, i1.x, 1.0 ));
+              vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy),
+                dot(x12.zw,x12.zw)), 0.0);
+              m = m*m ;
+              m = m*m ;
+              vec3 x = 2.0 * fract(p * C.www) - 1.0;
+              vec3 h = abs(x) - 0.5;
+              vec3 a0 = x - floor(x + 0.5);
+              vec3 m1 = m * ( 1.79284291400159 - 0.85373472095314 * ( a0*a0 + h*h ) );
+              vec3 g;
+              g.x  = a0.x  * x0.x  + h.x  * x0.y;
+              g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+              return 130.0 * dot(m1, g);
+            }
+
+            void main() {
+                vec2 uv = v_texCoord;
+                float n = snoise(uv * 3.0 + u_time * 0.1);
+                
+                // Grid pattern simulation
+                vec2 g_uv = uv * 40.0;
+                vec2 id = floor(g_uv);
+                float grid = step(0.95, fract(g_uv.x)) + step(0.95, fract(g_uv.y));
+                
+                vec3 color = vec3(0.06, 0.08, 0.1); // Deep slate
+                color += vec3(0.0, 0.96, 0.83) * grid * 0.1; // Subtle cyan grid
+                color += vec3(0.06, 0.72, 0.5) * n * 0.05; // Faint green noise
+                
+                gl_FragColor = vec4(color, 1.0);
+            }
+        `;
+
+        function createShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                console.error('An error occurred compiling the shaders: ' + gl.getShaderInfoLog(shader));
+                gl.deleteShader(shader);
+                return null;
+            }
+            return shader;
+        }
+
+        const vertexShader = createShader(gl, gl.VERTEX_SHADER, vsSource);
+        const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fsSource);
+
+        const shaderProgram = gl.createProgram();
+        gl.attachShader(shaderProgram, vertexShader);
+        gl.attachShader(shaderProgram, fragmentShader);
+        gl.linkProgram(shaderProgram);
+
+        const programInfo = {
+            program: shaderProgram,
+            attribLocations: {
+                vertexPosition: gl.getAttribLocation(shaderProgram, 'aVertexPosition'),
+            },
+            uniformLocations: {
+                time: gl.getUniformLocation(shaderProgram, 'u_time'),
+                resolution: gl.getUniformLocation(shaderProgram, 'u_resolution'),
+            },
+        };
+
+        const positions = [
+            -1.0,  1.0,
+             1.0,  1.0,
+            -1.0, -1.0,
+             1.0, -1.0,
+        ];
+
+        const positionBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        let startTime = Date.now();
+        function renderShader() {
+            let currentTime = (Date.now() - startTime) / 1000.0;
+            
+            gl.clearColor(0.0, 0.0, 0.0, 1.0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+
+            gl.useProgram(programInfo.program);
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+            gl.vertexAttribPointer(programInfo.attribLocations.vertexPosition, 2, gl.FLOAT, false, 0, 0);
+            gl.enableVertexAttribArray(programInfo.attribLocations.vertexPosition);
+
+            gl.uniform1f(programInfo.uniformLocations.time, currentTime);
+            gl.uniform2f(programInfo.uniformLocations.resolution, canvas.width, canvas.height);
+
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+            requestAnimationFrame(renderShader);
+        }
+        renderShader();
+    }
+
+    // --- Three.js Rebalance Flow (ANIMATION_38) ---
+    const container = document.getElementById('threejs-container');
+    const scene = new THREE.Scene();
+    const width = container.clientWidth || window.innerWidth;
+    const height = container.clientHeight || window.innerHeight;
+    const camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    container.appendChild(renderer.domElement);
+
+    camera.position.z = 50;
+
+    // Colors
+    const CYAN = 0x00F5D4;
+
+    // Create a flow arrow
+    function createFlow(start, end, vehicleCount) {
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(start.x, start.y, 0),
+        new THREE.Vector3((start.x + end.x) / 2, (start.y + end.y) / 2 + 10, 0),
+        new THREE.Vector3(end.x, end.y, 0)
+      );
+
+      const points = curve.getPoints(50);
+      const geometry = new THREE.BufferGeometry().setFromPoints(points);
+      const material = new THREE.LineBasicMaterial({ color: CYAN, transparent: true, opacity: 0.6 });
+      const line = new THREE.Line(geometry, material);
+      scene.add(line);
+
+      // Particles flowing
+      const particleGeo = new THREE.SphereGeometry(0.5, 8, 8);
+      const particleMat = new THREE.MeshBasicMaterial({ color: CYAN });
+      const particles = [];
+      const numParticles = 3;
+
+      for(let i=0; i<numParticles; i++) {
+        const p = new THREE.Mesh(particleGeo, particleMat);
+        scene.add(p);
+        particles.push({ mesh: p, t: i / numParticles });
+      }
+
+      return { particles, curve };
+    }
+
+    // Position flows to match Tay Ho -> Ba Dinh roughly based on screen coords
+    const flows = [
+      createFlow({x: -5, y: 5}, {x: 5, y: -5}, 15), 
+    ];
+
+    function animateThreeJS() {
+      requestAnimationFrame(animateThreeJS);
+      
+      flows.forEach(flow => {
+        flow.particles.forEach(p => {
+          p.t += 0.005;
+          if (p.t > 1) p.t = 0;
+          const pos = flow.curve.getPoint(p.t);
+          p.mesh.position.set(pos.x, pos.y, pos.z);
+        });
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    animateThreeJS();
+</script>
+</body></html>
