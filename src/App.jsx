@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { initialZones, initialCommands, initialProposals, initialAlerts, initialAnalytics } from './data/mockData';
+import { dataSimulator } from './services/dataSimulator';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import MapArea from './components/MapArea';
@@ -20,6 +21,7 @@ export default function App() {
   const [lang, setLang] = useState('vi');
 
   const [zones, setZones] = useState(initialZones);
+  const [res9Cells, setRes9Cells] = useState([]);
   const [commands, setCommands] = useState(initialCommands);
   const [proposals, setProposals] = useState(initialProposals);
   const [alerts, setAlerts] = useState(initialAlerts);
@@ -36,9 +38,30 @@ export default function App() {
 
   const [layerToggles, setLayerToggles] = useState({
     hexGrid: true,
+    hexGridRes9: true,
     flowArcs: true,
     chargers: true,
   });
+
+  const [simulatedTimeStr, setSimulatedTimeStr] = useState('08:00');
+  const [speedMultiplier, setSpeedMultiplier] = useState(10);
+  const [isSimPaused, setIsSimPaused] = useState(false);
+
+  useEffect(() => {
+    dataSimulator.start(2000);
+    const unsubscribe = dataSimulator.subscribe(({ zones: updatedZones, res9Cells: updatedRes9, simulatedTimeStr: timeStr, speedMultiplier: mult, isPaused }) => {
+      setZones(updatedZones);
+      setRes9Cells(updatedRes9);
+      setSimulatedTimeStr(timeStr);
+      setSpeedMultiplier(mult);
+      setIsSimPaused(isPaused);
+    });
+
+    return () => {
+      unsubscribe();
+      dataSimulator.stop();
+    };
+  }, []);
 
   const [toastMessage, setToastMessage] = useState(null);
 
@@ -99,7 +122,12 @@ export default function App() {
     showToast(lang === 'vi' ? 'Đã cập nhật chỉ tiêu khu vực' : 'Updated zone quota');
   };
 
-  const searchedZones = zones.filter(z => z.name.toLowerCase().includes(searchTerm.toLowerCase()) || z.nameEn.toLowerCase().includes(searchTerm.toLowerCase()));
+  const [heatmapMode, setHeatmapMode] = useState('gap');
+
+  const searchedZones = zones.filter(z => 
+    z.is_active &&
+    (z.name.toLowerCase().includes(searchTerm.toLowerCase()) || z.nameEn.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
   const selectedZone = zones.find(z => z.id === selectedZoneId) || null;
   const surplusZones = zones.filter(z => z.status === 'surplus').length;
   const deficitZones = zones.filter(z => z.status === 'deficit').length;
@@ -117,16 +145,41 @@ export default function App() {
         onToggleLayer={handleToggleLayer}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        heatmapMode={heatmapMode}
+        onChangeHeatmapMode={setHeatmapMode}
       />
 
       {currentView === 'dashboard' && (
         <main className={`absolute inset-0 pt-16 transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
-          <MapArea zones={searchedZones} selectedZoneId={selectedZoneId} onSelectZone={z => setSelectedZoneId(z.id)} commands={commands} lang={lang} layerToggles={layerToggles} forecastTime={forecastTime} onAddZone={(newZone) => setZones([...zones, newZone])} />
+          <MapArea 
+            zones={searchedZones} 
+            allZones={zones}
+            res9Cells={res9Cells}
+            selectedZoneId={selectedZoneId} 
+            onSelectZone={z => setSelectedZoneId(z.id)} 
+            commands={commands} 
+            lang={lang} 
+            layerToggles={layerToggles} 
+            heatmapMode={heatmapMode}
+            forecastTime={forecastTime} 
+            onToggleZoneVisibility={(id) => dataSimulator.toggleZoneVisibility(id)}
+            onRenameZone={(id, newName) => dataSimulator.renameZone(id, newName)}
+            onAddZone={(newZone) => dataSimulator.addZone(newZone)} 
+          />
           
           <div className="relative w-full h-full pointer-events-none">
             <AgentSuggestionPanel lang={lang} surplusCount={surplusZones} balancedCount={balancedZones} deficitCount={deficitZones} onApproveProposal={handleApproveProposal} isExecuted={isProposalExecuted} />
             <DispatchBoardPanel commands={commands} lang={lang} onOpenDeployModal={() => setIsDeployModalOpen(true)} onToggleCommandStatus={handleToggleCommandStatus} onCancelCommand={handleCancelCommand} />
-            <TemporalForecastBar forecastTime={forecastTime} onSelectForecast={setForecastTime} lang={lang} />
+            <TemporalForecastBar 
+              forecastTime={forecastTime} 
+              onSelectForecast={setForecastTime} 
+              lang={lang} 
+              simulatedTimeStr={simulatedTimeStr}
+              speedMultiplier={speedMultiplier}
+              isPaused={isSimPaused}
+              onChangeSpeed={(m) => dataSimulator.setSpeedMultiplier(m)}
+              onTogglePause={() => dataSimulator.togglePause()}
+            />
           </div>
         </main>
       )}

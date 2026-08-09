@@ -4,13 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "lint": "oxlint",
-    "preview": "vite preview"
+    "dev": "vite -c config/vite.config.js",
+    "build": "vite build -c config/vite.config.js",
+    "lint": "oxlint -c config/.oxlintrc.json",
+    "preview": "vite preview -c config/vite.config.js"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.112.1",
+    "@supabase/supabase-js": "^2.112.2",
     "h3-js": "^4.5.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.28.0",

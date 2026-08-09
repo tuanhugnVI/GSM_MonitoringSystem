@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MapContainer, TileLayer, Polygon, Polyline, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, Polygon, Polyline, useMapEvents, Tooltip, Popup } from 'react-leaflet';
 import { latLngToCell, cellToBoundary } from 'h3-js';
 
 // Map event handler for adding new zones
@@ -16,12 +16,17 @@ function ClickHandler({ onMapClick, isDrawing }) {
 
 export default function MapArea({
   zones = [],
+  allZones = [],
+  res9Cells = [],
   selectedZoneId,
   onSelectZone,
   commands = [],
   lang = 'vi',
-  layerToggles = { hexGrid: true, flowArcs: true, chargers: true },
+  layerToggles = { hexGrid: true, hexGridRes9: true, flowArcs: true, chargers: true },
+  heatmapMode = 'gap',
   forecastTime = 'live',
+  onToggleZoneVisibility,
+  onRenameZone,
   onAddZone
 }) {
   const [hoveredZone, setHoveredZone] = useState(null);
@@ -36,36 +41,69 @@ export default function MapArea({
     { id: 'ch-5', name: 'Times City', lat: 20.9952, lng: 105.8672, status: 'available' },
   ];
 
+  const [pendingLatLng, setPendingLatLng] = useState(null);
+  const [newZoneNameInput, setNewZoneNameInput] = useState('');
+
   const handleMapClick = (latlng) => {
-    const { lat, lng } = latlng;
-    const newZoneName = prompt(lang === 'vi' ? 'Nhập tên khu vực mới:' : 'Enter new zone name:');
-    if (newZoneName) {
-      const newZone = {
-        id: `zone-${Date.now()}`,
-        name: newZoneName,
-        nameEn: newZoneName,
-        status: 'watch',
-        lat: lat,
-        lng: lng,
-        surplusCount: 0,
-        activeFleet: 10,
-        targetFleet: 10,
-        demandIndex: 50,
-        subsidyCoefficient: 1.0,
-        budget: 50000000,
-        weather: { temp: 30, condition: 'Tốt' },
-        description: 'Khu vực mới được thêm thủ công.'
-      };
-      if (onAddZone) onAddZone(newZone);
-      setIsDrawingMode(false);
+    setPendingLatLng(latlng);
+    setNewZoneNameInput('');
+  };
+
+  const handleConfirmCreateZone = (e) => {
+    e.preventDefault();
+    if (!newZoneNameInput.trim() || !pendingLatLng) return;
+
+    const newZone = {
+      id: `zone-${Date.now()}`,
+      name: newZoneNameInput.trim(),
+      nameEn: newZoneNameInput.trim(),
+      status: 'watch',
+      lat: pendingLatLng.lat,
+      lng: pendingLatLng.lng,
+      surplusCount: 0,
+      activeFleet: 10,
+      targetFleet: 10,
+      demandIndex: 50,
+      subsidyCoefficient: 1.0,
+      budget: 50000000,
+      weather: { temp: 30, condition: 'Tốt' },
+      description: 'Khu vực mới được thêm thủ công.'
+    };
+
+    if (onAddZone) onAddZone(newZone);
+    setPendingLatLng(null);
+    setIsDrawingMode(false);
+  };
+
+  // Color dynamic calculator based on heatmapMode
+  const getDynamicColor = (demand = 50, fleet = 15, mode = 'gap') => {
+    if (mode === 'demand') {
+      // Demand: 0 (Green) -> 100 (Red)
+      const hue = Math.max(0, Math.min(120, (1 - demand / 100) * 120));
+      return `hsl(${hue}, 85%, 45%)`;
     }
+
+    if (mode === 'supply') {
+      // Supply (Xe rảnh): 0-5 xe (Red - Thiếu xe rảnh) -> 10-15 xe (Yellow) -> 20+ xe (Green - Dồi dào xe rảnh)
+      const ratio = Math.min(1, Math.max(0, fleet / 22));
+      const hue = ratio * 120; // 0 (Red) to 120 (Green)
+      return `hsl(${hue}, 85%, 45%)`;
+    }
+
+    // Gap mode (Supply-Demand Ratio) using continuous HSL gradient from Green to Red
+    const expectedDemandFleet = demand / 2.0;
+    const ratio = expectedDemandFleet > 0 ? fleet / expectedDemandFleet : 1;
+
+    // ratio < 0.6 is severe deficit (red, hue 0)
+    // ratio > 1.2 is surplus (green, hue 120)
+    // We map ratio from 0.4 to 1.2 into hue 0 to 120
+    const mappedRatio = Math.max(0, Math.min(1, (ratio - 0.4) / 0.8));
+    const hue = mappedRatio * 120;
+    return `hsl(${hue}, 85%, 45%)`;
   };
 
   const getZoneColor = (zone) => {
-    if (zone.status === 'surplus') return '#10b981'; // emerald
-    if (zone.status === 'deficit') return '#ba1a1a'; // red
-    if (zone.status === 'watch') return '#c79d15'; // amber
-    return '#6c7a71'; // balanced/gray
+    return getDynamicColor(zone.demandIndex || 50, zone.activeFleet || 10, heatmapMode);
   };
 
   return (
@@ -83,12 +121,46 @@ export default function MapArea({
 
         <ClickHandler onMapClick={handleMapClick} isDrawing={isDrawingMode} />
 
-        {/* Render H3 Hexagons */}
-        {layerToggles.hexGrid && zones.map((zone) => {
+        {/* Render H3 Res 9 Micro Heatmap Layer */}
+        {!isDrawingMode && layerToggles.hexGridRes9 && res9Cells.map((cell) => {
+          const cellColor = getDynamicColor(cell.demandIndex, cell.activeFleet || 15, heatmapMode);
+          return (
+            <Polygon
+              key={cell.h3Index}
+              positions={cell.boundary}
+              pathOptions={{
+                color: cellColor,
+                fillColor: cellColor,
+                fillOpacity: 0.5,
+                weight: 0.5
+              }}
+            />
+          );
+        })}
+
+        {/* Render H3 Hexagons (Res 7) */}
+        {(isDrawingMode ? allZones : zones).map((zone) => {
           const h3Index = latLngToCell(zone.lat, zone.lng, 7);
           const hexBoundary = cellToBoundary(h3Index);
           const isSelected = selectedZoneId === zone.id;
-          const color = getZoneColor(zone);
+          
+          let color = getZoneColor(zone);
+          let fillOpacity = isSelected ? 0.6 : 0.35;
+          let dashArray = undefined;
+          let weight = isSelected ? 3 : 2;
+
+          if (isDrawingMode) {
+            if (!zone.is_active) {
+              color = '#6b7280'; // darker gray for better visibility
+              fillOpacity = 0.05;
+              dashArray = '5, 5';
+              weight = 2; // Increase weight so border is visible
+            } else {
+              color = '#006c49'; // GSM green
+              fillOpacity = 0.1; // Slightly more visible fill
+              weight = isSelected ? 3 : 2;
+            }
+          }
 
           return (
             <Polygon 
@@ -97,21 +169,77 @@ export default function MapArea({
               pathOptions={{ 
                 color: color, 
                 fillColor: color, 
-                fillOpacity: isSelected ? 0.6 : 0.3,
-                weight: isSelected ? 3 : 1
+                fillOpacity: fillOpacity,
+                weight: weight,
+                dashArray: dashArray
               }}
               eventHandlers={{
-                click: () => onSelectZone && onSelectZone(zone),
+                click: (e) => {
+                  if (!isDrawingMode) {
+                    onSelectZone && onSelectZone(zone);
+                  }
+                },
                 mouseover: (e) => {
-                  setHoveredZone(zone);
-                  setHoverPos({ x: e.originalEvent.clientX, y: e.originalEvent.clientY });
+                  if (!isDrawingMode) {
+                    setHoveredZone(zone);
+                    setHoverPos({ x: e.originalEvent.clientX, y: e.originalEvent.clientY });
+                  }
                 },
                 mousemove: (e) => {
-                  setHoverPos({ x: e.originalEvent.clientX, y: e.originalEvent.clientY });
+                  if (!isDrawingMode) {
+                    setHoverPos({ x: e.originalEvent.clientX, y: e.originalEvent.clientY });
+                  }
                 },
                 mouseout: () => setHoveredZone(null)
               }}
-            />
+            >
+              {isDrawingMode && (
+                <>
+                  {zone.is_active && (
+                    <Tooltip permanent direction="center" className="bg-transparent border-none shadow-none text-[10px] font-bold text-shadow-sm opacity-90" opacity={1}>
+                      <span className="text-[#006c49]">
+                        {lang === 'vi' ? zone.name : zone.nameEn}
+                      </span>
+                    </Tooltip>
+                  )}
+                  <Popup>
+                    <div className="flex flex-col gap-2 p-1 min-w-[200px]">
+                      <div className="text-xs font-bold text-gray-500 mb-1">
+                        {lang === 'vi' ? 'Quản lý Khu vực' : 'Manage Zone'}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input 
+                          type="text" 
+                          defaultValue={lang === 'vi' ? zone.name : zone.nameEn} 
+                          placeholder={lang === 'vi' ? zone.name : zone.nameEn}
+                          onFocus={(e) => { e.target.value = ''; }}
+                          onBlur={(e) => { 
+                            if (e.target.value.trim() === '') e.target.value = (lang === 'vi' ? zone.name : zone.nameEn);
+                            else if (e.target.value !== (lang === 'vi' ? zone.name : zone.nameEn)) onRenameZone && onRenameZone(zone.id, e.target.value); 
+                          }}
+                          className="text-[12px] font-bold text-[#3c4a42] bg-gray-100 border-none outline-none w-full focus:bg-white focus:ring-2 ring-[#006c49] rounded px-2 py-1 placeholder-gray-400"
+                        />
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            if (onToggleZoneVisibility) onToggleZoneVisibility(zone.id);
+                          }}
+                          className={`p-2 rounded-md transition-colors flex-shrink-0 ${zone.is_active ? 'text-white bg-[#006c49] hover:bg-[#005a3c]' : 'text-gray-600 bg-gray-200 hover:bg-gray-300'}`}
+                          title={zone.is_active ? 'Ẩn Zone' : 'Hiện Zone'}
+                        >
+                          {zone.is_active ? (
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                          ) : (
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </Popup>
+                </>
+              )}
+            </Polygon>
           );
         })}
 
@@ -149,34 +277,95 @@ export default function MapArea({
 
       </MapContainer>
 
-      {/* Draw Mode Control */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[400] flex flex-col items-center">
+      {/* Zone Manager Control Panel */}
+      <div className="absolute bottom-8 right-8 z-[500] pointer-events-auto flex flex-col items-end">
         <button 
           onClick={() => setIsDrawingMode(!isDrawingMode)}
-          className={`px-5 py-3 rounded-full text-sm font-bold uppercase tracking-wider shadow-2xl transition-all border-2 ${isDrawingMode ? 'bg-[#006c49] text-white border-[#26fedc] animate-pulse' : 'bg-white text-[#006c49] border-[#006c49] hover:bg-gray-50'}`}
+          className="px-5 py-3 rounded-full text-xs font-bold uppercase tracking-wider shadow-2xl transition-all border-2 flex items-center gap-2 bg-white text-[#006c49] border-[#006c49] hover:bg-[#006c49] hover:text-white"
         >
-          {isDrawingMode ? (lang === 'vi' ? 'Hủy đặt Zone' : 'Cancel') : (lang === 'vi' ? '+ Đặt Zone H3 Mới' : '+ New H3 Zone')}
+          <span>{lang === 'vi' ? 'Quản lý Khu vực' : 'Zone Manager'}</span>
         </button>
-        {isDrawingMode && (
-          <div className="mt-3 text-[11px] font-mono bg-[#1b1b1b]/90 text-white px-4 py-2 rounded-lg shadow-xl backdrop-blur-sm text-center">
-            {lang === 'vi' ? 'Click vào vị trí bất kỳ trên bản đồ để đặt grid lục giác chuẩn H3.' : 'Click anywhere on map to place a standard H3 hex grid.'}
-          </div>
-        )}
       </div>
 
       {/* Hover Tooltip */}
-      {hoveredZone && (
-        <div
-          className="absolute z-[1000] pointer-events-none glass-panel px-3 py-2 rounded-xl shadow-2xl border border-white/80 transition-all duration-75"
-          style={{ left: `${hoverPos.x + 15}px`, top: `${hoverPos.y + 15}px` }}
-        >
-          <div className="font-bold text-xs text-[#006c49] mb-1">{lang === 'vi' ? hoveredZone.name : hoveredZone.nameEn}</div>
-          <div className="text-[11px] text-[#3c4a42] font-mono mb-0.5">
-            {lang === 'vi' ? 'Xe sẵn có:' : 'Active Fleet:'} <strong className="text-gray-900">{hoveredZone.activeFleet} xe</strong>
+      {hoveredZone && (() => {
+        const expectedFleet = (hoveredZone.demandIndex || 50) / 3.5;
+        const ratio = expectedFleet > 0 ? (hoveredZone.activeFleet / expectedFleet) : 1;
+        const ffrPercent = Math.min(100, Math.round(ratio * 90));
+
+        return (
+          <div
+            className="absolute z-[1000] pointer-events-none glass-panel px-3.5 py-2.5 rounded-xl shadow-2xl border border-white/80 transition-all duration-75 space-y-1"
+            style={{ left: `${hoverPos.x + 15}px`, top: `${hoverPos.y + 15}px` }}
+          >
+            <div className="font-bold text-xs text-[#006c49] flex items-center justify-between gap-3 border-b border-black/5 pb-1">
+              <span>{lang === 'vi' ? hoveredZone.name : hoveredZone.nameEn}</span>
+              <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-bold ${ratio < 0.6 ? 'bg-red-100 text-red-700' : ratio > 1.3 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                {ratio < 0.6 ? (lang === 'vi' ? 'Thiếu hụt xe' : 'Deficit') : ratio > 1.3 ? (lang === 'vi' ? 'Dư thừa xe' : 'Surplus') : (lang === 'vi' ? 'Cân bằng' : 'Balanced')}
+              </span>
+            </div>
+            <div className="text-[11px] text-[#3c4a42] font-mono flex items-center justify-between gap-3">
+              <span>{lang === 'vi' ? 'Xe sẵn có (Cung):' : 'Active Fleet:'}</span>
+              <strong className="text-gray-900">{hoveredZone.activeFleet} xe</strong>
+            </div>
+            <div className="text-[11px] text-[#3c4a42] font-mono flex items-center justify-between gap-3">
+              <span>{lang === 'vi' ? 'Nhu cầu (Demand):' : 'Current Demand:'}</span>
+              <strong className="text-amber-600">{hoveredZone.demandIndex}/100</strong>
+            </div>
+            <div className="text-[11px] text-[#3c4a42] font-mono flex items-center justify-between gap-3 border-t border-black/5 pt-1">
+              <span>{lang === 'vi' ? 'Tỷ lệ đáp ứng (FFR):' : 'Fulfillment Rate:'}</span>
+              <strong className={ffrPercent < 70 ? 'text-red-600' : 'text-emerald-600'}>{ffrPercent}%</strong>
+            </div>
           </div>
-          <div className="text-[11px] text-[#3c4a42] font-mono">
-            {lang === 'vi' ? 'Nhu cầu hiện tại:' : 'Current Demand:'} <strong className="text-amber-600">{hoveredZone.demandIndex}/100</strong>
-          </div>
+        );
+      })()}
+
+      {/* Create Zone Dialog Modal */}
+      {pendingLatLng && (
+        <div className="fixed inset-0 z-[2000] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 pointer-events-auto">
+          <form onSubmit={handleConfirmCreateZone} className="glass-panel w-full max-w-sm p-6 rounded-2xl shadow-2xl border border-white/80 space-y-4 animate-scaleUp">
+            <div className="flex items-center justify-between border-b border-black/10 pb-3">
+              <h3 className="font-bold text-base text-[#006c49] font-headline-md">
+                {lang === 'vi' ? 'Tạo Zone H3 Mới' : 'Create New H3 Zone'}
+              </h3>
+              <button type="button" onClick={() => setPendingLatLng(null)} className="text-gray-400 hover:text-gray-600 font-bold text-sm">✕</button>
+            </div>
+            
+            <div>
+              <label className="block text-xs font-mono text-gray-600 mb-1.5 font-bold">
+                {lang === 'vi' ? 'Tên Khu Vực:' : 'Zone Name:'}
+              </label>
+              <input
+                type="text"
+                value={newZoneNameInput}
+                onChange={(e) => setNewZoneNameInput(e.target.value)}
+                placeholder={lang === 'vi' ? 'Ví dụ: Thanh Xuân, Nam Từ Liêm...' : 'E.g. Thanh Xuan...'}
+                className="w-full px-3 py-2 bg-white/80 border border-gray-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#006c49]"
+                autoFocus
+              />
+            </div>
+
+            <div className="text-[11px] font-mono text-gray-500 bg-gray-50 p-2.5 rounded-lg border border-gray-200">
+              Tọa độ: {pendingLatLng.lat.toFixed(4)}, {pendingLatLng.lng.toFixed(4)} (Lưới Hex Resolution 7)
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPendingLatLng(null)}
+                className="flex-1 py-2 rounded-xl text-xs font-mono font-bold border border-gray-300 text-gray-600 hover:bg-gray-100 transition-colors"
+              >
+                {lang === 'vi' ? 'Hủy' : 'Cancel'}
+              </button>
+              <button
+                type="submit"
+                disabled={!newZoneNameInput.trim()}
+                className="flex-1 py-2 rounded-xl text-xs font-mono font-bold bg-[#006c49] text-white hover:bg-[#005236] transition-colors shadow-md disabled:opacity-50"
+              >
+                {lang === 'vi' ? 'Tạo Zone' : 'Create'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

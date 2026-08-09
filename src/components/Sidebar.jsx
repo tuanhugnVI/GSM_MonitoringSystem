@@ -9,7 +9,9 @@ export default function Sidebar({
   layerToggles,
   onToggleLayer,
   isCollapsed,
-  onToggleCollapse
+  onToggleCollapse,
+  heatmapMode = 'gap',
+  onChangeHeatmapMode
 }) {
   const navItems = [
     { id: 'dashboard', labelVi: 'Bản đồ', labelEn: 'Map', icon: Map },
@@ -79,8 +81,12 @@ export default function Sidebar({
             </span>
           </div>
           <label className="flex items-center justify-between text-xs text-[#3c4a42] cursor-pointer hover:text-[#006c49]">
-            <span>{lang === 'vi' ? 'Lưới Hexagon H3' : 'H3 Hex Grid'}</span>
+            <span>{lang === 'vi' ? 'Lưới Hexagon H3 (Res 7)' : 'H3 Hex Grid (Res 7)'}</span>
             <input type="checkbox" checked={layerToggles.hexGrid} onChange={() => onToggleLayer('hexGrid')} className="accent-[#006c49] rounded cursor-pointer" />
+          </label>
+          <label className="flex items-center justify-between text-xs text-[#3c4a42] cursor-pointer hover:text-[#006c49]">
+            <span className="flex items-center gap-1 font-semibold text-[#006c49]">{lang === 'vi' ? 'Lưới H3 Res 9 (Micro)' : 'H3 Res 9 (Micro)'}</span>
+            <input type="checkbox" checked={layerToggles.hexGridRes9} onChange={() => onToggleLayer('hexGridRes9')} className="accent-[#006c49] rounded cursor-pointer" />
           </label>
           <label className="flex items-center justify-between text-xs text-[#3c4a42] cursor-pointer hover:text-[#006c49]">
             <span>{lang === 'vi' ? 'Luồng điều chuyển' : 'Flow Arcs'}</span>
@@ -90,6 +96,46 @@ export default function Sidebar({
             <span className="flex items-center gap-1"><Zap className="w-3 h-3 text-amber-500" />{lang === 'vi' ? 'Trạm sạc VinFast' : 'EV Chargers'}</span>
             <input type="checkbox" checked={layerToggles.chargers} onChange={() => onToggleLayer('chargers')} className="accent-[#006c49] rounded cursor-pointer" />
           </label>
+          <div className="pt-2 border-t border-black/5 flex flex-col gap-1.5">
+            <span className="text-[10px] font-bold text-[#6c7a71] uppercase tracking-wider mb-0.5">
+              {lang === 'vi' ? 'Chế độ bản đồ nhiệt' : 'Heatmap Mode'}
+            </span>
+            <div className="grid grid-cols-3 gap-1 bg-black/5 p-1 rounded-lg">
+              <button
+                onClick={() => onChangeHeatmapMode && onChangeHeatmapMode('gap')}
+                className={`py-1 text-[10px] font-mono font-bold rounded transition-all text-center ${
+                  heatmapMode === 'gap'
+                    ? 'bg-[#006c49] text-white shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+                title={lang === 'vi' ? 'Hiển thị độ chênh lệch Thiếu/Dư xe' : 'Show Supply-Demand Gap'}
+              >
+                {lang === 'vi' ? 'Cung-Cầu' : 'Gap'}
+              </button>
+              <button
+                onClick={() => onChangeHeatmapMode && onChangeHeatmapMode('demand')}
+                className={`py-1 text-[10px] font-mono font-bold rounded transition-all text-center ${
+                  heatmapMode === 'demand'
+                    ? 'bg-[#006c49] text-white shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+                title={lang === 'vi' ? 'Chỉ hiển thị Nhu cầu' : 'Demand Only'}
+              >
+                {lang === 'vi' ? 'Nhu cầu' : 'Demand'}
+              </button>
+              <button
+                onClick={() => onChangeHeatmapMode && onChangeHeatmapMode('supply')}
+                className={`py-1 text-[10px] font-mono font-bold rounded transition-all text-center ${
+                  heatmapMode === 'supply'
+                    ? 'bg-[#006c49] text-white shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+                title={lang === 'vi' ? 'Chỉ hiển thị Nguồn cung' : 'Supply Only'}
+              >
+                {lang === 'vi' ? 'Nguồn cung' : 'Supply'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
