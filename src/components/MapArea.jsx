@@ -25,6 +25,7 @@ export default function MapArea({
   layerToggles = { hexGrid: true, hexGridRes9: true, flowArcs: true, chargers: true },
   heatmapMode = 'gap',
   forecastTime = 'live',
+  activeAnomalies = [],
   onToggleZoneVisibility,
   onRenameZone,
   onAddZone
@@ -108,6 +109,29 @@ export default function MapArea({
 
   return (
     <div className="absolute inset-0 z-0">
+      
+      {/* Anomalies Overlay */}
+      {activeAnomalies && activeAnomalies.length > 0 && (
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[1000] bg-red-600/90 text-white px-6 py-3 rounded-lg shadow-2xl backdrop-blur-sm border border-red-400 flex flex-col items-center pointer-events-none animate-pulse">
+          <div className="font-bold text-lg flex items-center gap-2">
+            <span>⚠️</span> {lang === 'vi' ? 'PHÁT HIỆN BẤT THƯỜNG' : 'ANOMALY DETECTED'} ({activeAnomalies.length})
+          </div>
+          <div className="text-sm opacity-90 mt-1 max-w-lg text-center">
+            {activeAnomalies.slice(0, 2).map((a, i) => {
+              const zone = (allZones && allZones.length > 0 ? allZones : zones).find(z => z.id === a.hex_id);
+              const zoneName = zone ? (lang === 'vi' ? zone.name : zone.nameEn) : 'Khu vực';
+              return (
+                <div key={i} className="mb-1">
+                  <span className="font-bold bg-white/20 px-1 rounded mr-1">[{a.layer}] {zoneName}:</span>
+                  {a.message}
+                </div>
+              );
+            })}
+            {activeAnomalies.length > 2 && <div>...và {activeAnomalies.length - 2} bất thường khác</div>}
+          </div>
+        </div>
+      )}
+
       <MapContainer 
         center={[21.0285, 105.8542]} 
         zoom={12} 
@@ -148,6 +172,19 @@ export default function MapArea({
           let fillOpacity = isSelected ? 0.6 : 0.35;
           let dashArray = undefined;
           let weight = isSelected ? 3 : 2;
+          let isAnomaly = false;
+
+          if (!isDrawingMode && activeAnomalies && activeAnomalies.length > 0) {
+            const anomaly = activeAnomalies.find(a => a.hex_id === zone.id);
+            if (anomaly) {
+              isAnomaly = true;
+              weight = 4;
+              dashArray = '5, 5';
+              if (anomaly.severity === 'critical') color = '#ef4444';
+              else if (anomaly.severity === 'high') color = '#f97316';
+              else color = '#eab308';
+            }
+          }
 
           if (isDrawingMode) {
             if (!zone.is_active) {
@@ -197,8 +234,8 @@ export default function MapArea({
                 <>
                   {zone.is_active && (
                     <Tooltip permanent direction="center" className="bg-transparent border-none shadow-none text-[10px] font-bold text-shadow-sm opacity-90" opacity={1}>
-                      <span className="text-[#006c49]">
-                        {lang === 'vi' ? zone.name : zone.nameEn}
+                      <span className={isAnomaly ? "text-red-500 font-extrabold text-sm bg-white/50 px-1 rounded" : "text-[#006c49]"}>
+                        {isAnomaly ? '⚠ ' : ''}{lang === 'vi' ? zone.name : zone.nameEn}
                       </span>
                     </Tooltip>
                   )}

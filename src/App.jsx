@@ -46,15 +46,20 @@ export default function App() {
   const [simulatedTimeStr, setSimulatedTimeStr] = useState('08:00');
   const [speedMultiplier, setSpeedMultiplier] = useState(10);
   const [isSimPaused, setIsSimPaused] = useState(false);
+  const [activeAnomalies, setActiveAnomalies] = useState([]);
+  
+  const [agentProcessedHour, setAgentProcessedHour] = useState(-1);
+  const [isAgentThinking, setIsAgentThinking] = useState(false);
 
   useEffect(() => {
     dataSimulator.start(2000);
-    const unsubscribe = dataSimulator.subscribe(({ zones: updatedZones, res9Cells: updatedRes9, simulatedTimeStr: timeStr, speedMultiplier: mult, isPaused }) => {
+    const unsubscribe = dataSimulator.subscribe(({ zones: updatedZones, res9Cells: updatedRes9, simulatedTimeStr: timeStr, speedMultiplier: mult, isPaused, activeAnomalies: anomalies }) => {
       setZones(updatedZones);
       setRes9Cells(updatedRes9);
       setSimulatedTimeStr(timeStr);
       setSpeedMultiplier(mult);
       setIsSimPaused(isPaused);
+      setActiveAnomalies(anomalies || []);
     });
 
     return () => {
@@ -62,6 +67,61 @@ export default function App() {
       dataSimulator.stop();
     };
   }, []);
+
+  // AI Agent Integration Loop
+  useEffect(() => {
+    if (isSimPaused && activeAnomalies.length > 0) {
+      const currentHour = activeAnomalies[0].hour;
+      if (currentHour !== agentProcessedHour) {
+        setAgentProcessedHour(currentHour);
+        setIsAgentThinking(true);
+        
+        // Find zone name for context
+        const anomaly = { ...activeAnomalies[0] };
+        const zone = zones.find(z => z.id === anomaly.hex_id);
+        anomaly.zone_name = zone ? zone.name : 'Unknown';
+        
+        fetch('http://localhost:8000/agent/propose', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            anomaly_context: anomaly,
+            surrounding_zones: zones
+          })
+        })
+        .then(res => res.json())
+        .then(data => {
+          setIsAgentThinking(false);
+          if (data && data.proposals) {
+            const mappedProposals = data.proposals.map(p => ({
+              id: p.id,
+              status: 'pending',
+              title: p.title,
+              titleEn: p.title,
+              sourceZone: p.source_zone,
+              targetZone: p.target_zone,
+              vehicleCount: p.quantity,
+              ffrGain: p.metrics.irr_improvement,
+              etaReduction: `${p.metrics.eta_before} -> ${p.metrics.eta_after}`,
+              reasoning: p.reasoning,
+              reasoningEn: p.reasoning
+            }));
+            // Prepend new proposals
+            setProposals(prev => [...mappedProposals, ...prev]);
+            showToast(lang === 'vi' ? "🤖 AI Agent đã có Đề xuất mới!" : "🤖 AI Agent generated new proposals!");
+            
+            // Switch to Proposals View to show the user
+            setCurrentView('proposals');
+          }
+        })
+        .catch(err => {
+          console.error("Agent API error:", err);
+          setIsAgentThinking(false);
+          showToast("Lỗi kết nối AI Agent Server");
+        });
+      }
+    }
+  }, [isSimPaused, activeAnomalies, agentProcessedHour, zones, lang]);
 
   const [toastMessage, setToastMessage] = useState(null);
 
@@ -162,6 +222,7 @@ export default function App() {
             layerToggles={layerToggles} 
             heatmapMode={heatmapMode}
             forecastTime={forecastTime} 
+            activeAnomalies={activeAnomalies}
             onToggleZoneVisibility={(id) => dataSimulator.toggleZoneVisibility(id)}
             onRenameZone={(id, newName) => dataSimulator.renameZone(id, newName)}
             onAddZone={(newZone) => dataSimulator.addZone(newZone)} 

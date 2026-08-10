@@ -1,0 +1,7 @@
+h3
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+pyarrow

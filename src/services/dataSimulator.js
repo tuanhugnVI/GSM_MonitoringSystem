@@ -4,50 +4,64 @@ import { zoneNames } from '../data/zoneNames';
 
 class DataSimulator {
   constructor() {
-    // Generate H3 Res 7 for Inner Hanoi (k=6 radius ~ 127 cells)
-    const centerHex = latLngToCell(21.0285, 105.8542, 7);
-    const hexes = gridDisk(centerHex, 6);
-    
-    // Total online active fleet is ~7800 cars, distributed across ~127 zones (average ~60 cars/zone)
-    this.zones = hexes.map((hex, i) => {
-      const latLng = cellToLatLng(hex);
-      const mappedName = zoneNames[hex] || `Khu vực ${hex.substring(hex.length - 5).toUpperCase()}`;
-        const isOuterOrRiver = /^Hà Nội|Gia Lâm|Đông Anh|Thanh Trì|Hoài Đức|Đan Phượng|Thanh Oai|Thường Tín|Mê Linh|Sóc Sơn|Chương Mỹ|Ngọc Thụy|Cự Khối|Yên Phụ|Tứ Liên|Nhật Tân|Phú Thượng|Tàm Xá|Vĩnh Ngọc|Hải Bối/i.test(mappedName);
-        const hasLargeUrban = /Đa Tốn|Kiêu Kỵ|Dương Xá|Trâu Quỳ|Đặng Xá|Đông Hội|Mai Lâm|Xuân Canh|An Khánh|Vân Canh|Kim Chung|Di Trạch|Tân Triều|Thanh Liệt|Tứ Hiệp|Bồ Đề|Thạch Bàn|Long Biên/i.test(mappedName);
-        
-        return {
-          id: hex,
-          name: mappedName,
-          nameEn: mappedName,
-          status: 'balanced',
-          lat: latLng[0],
-          lng: latLng[1],
-          activeFleet: Math.floor(Math.random() * 40) + 40, // 40-80 cars per zone initially
-          targetFleet: 60,
-          demandIndex: Math.floor(Math.random() * 40) + 30,
-          subsidyCoefficient: 1.0,
-          budget: 50000000,
-          weather: { temp: 31, condition: 'Nắng nhẹ' },
-          description: 'Khu vực tự động (Auto-generated)',
-          is_active: !(isOuterOrRiver && !hasLargeUrban)
-        };
-    });
-
     this.listeners = [];
     this.timer = null;
     this.res9CellsCache = [];
+    this.metricsBuffer = [];
+    this.minutesSinceLastInsert = 0;
 
     // Simulated Clock State (Minutes from 00:00)
     this.simulatedMinutes = 420; // Starts at 07:00 AM
     this.speedMultiplier = 10;   // Default 10x speed (1s real = 10s sim)
     this.isPaused = false;
+    
+    this.zones = [];
+    this.playbackData = null;
+    this.anomaliesData = [];
+    this.activeAnomalies = [];
+    this.lastPausedHour = -1; // Track which hour we paused for anomalies
+    
+    this.loadScenario('playback_data.json');
+  }
 
-    // Database batching variables
-    this.metricsBuffer = [];
-    this.minutesSinceLastInsert = 0;
-
-    // Sync zones to Supabase database (Upsert)
-    this.syncZonesToDatabase();
+  async loadScenario(scenarioFileName) {
+    try {
+      const res = await fetch(`/data/${scenarioFileName}`);
+      this.playbackData = await res.json();
+      
+      try {
+        const anomaliesRes = await fetch(`/data/anomalies_data.json`);
+        this.anomaliesData = await anomaliesRes.json();
+      } catch(e) {
+        console.warn("No anomalies_data.json found");
+        this.anomaliesData = [];
+      }
+      
+      this.zones = Object.keys(this.playbackData).map(hex => {
+        const fallbackName = `Khu vực ${hex.substring(hex.length - 5).toUpperCase()}`;
+        const mappedName = zoneNames[hex] || fallbackName;
+        return {
+          id: hex,
+          lat: this.playbackData[hex].lat,
+          lng: this.playbackData[hex].lng,
+          is_active: true,
+          name: mappedName,
+          nameEn: mappedName,
+          demandIndex: 0,
+          activeFleet: 0,
+          status: 'balanced',
+          description: `Playback Data (${scenarioFileName})`,
+          budget: 50000000,
+          weather: { temp: 31, condition: 'Nắng nhẹ' },
+          subsidyCoefficient: 1.0
+        };
+      });
+      
+      this.syncZonesToDatabase();
+      this.broadcast();
+    } catch (e) {
+      console.error("Failed to load scenario", e);
+    }
   }
 
   async syncZonesToDatabase() {
@@ -75,7 +89,7 @@ class DataSimulator {
         const dbZone = existingZoneMap[z.id];
         if (dbZone.is_active !== z.is_active || dbZone.name !== z.name) {
           needsReactUpdate = true;
-          return { ...z, is_active: dbZone.is_active, name: dbZone.name, nameEn: dbZone.name };
+          return { ...z, is_active: dbZone.is_active, name: z.name, nameEn: z.name };
         }
       }
       return z;
@@ -138,19 +152,6 @@ class DataSimulator {
     this.broadcast(); // Force UI update
   }
 
-  getRandomNoise(min = -5, max = 5) {
-    return Math.floor(Math.random() * (max - min + 1)) + min;
-  }
-
-  // Calculate Diurnal Time-of-Day Traffic Multiplier (Bimodal Gaussian for Rush Hours)
-  getTimeOfDayFactor(minutes) {
-    const hours = (minutes / 60) % 24;
-    const morningPeak = Math.exp(-Math.pow(hours - 8, 2) / (2 * Math.pow(1.5, 2))) * 1.6;
-    const eveningPeak = Math.exp(-Math.pow(hours - 17.5, 2) / (2 * Math.pow(2.0, 2))) * 1.8;
-    const baseTraffic = 0.3;
-    return baseTraffic + morningPeak + eveningPeak;
-  }
-
   formatSimulatedTime() {
     const totalMins = Math.floor(this.simulatedMinutes) % (24 * 60);
     const hrs = Math.floor(totalMins / 60);
@@ -194,61 +195,70 @@ class DataSimulator {
     return res9List;
   }
 
+  getRandomNoise(min = -5, max = 5) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
   tick() {
-    if (this.isPaused) return;
+    if (this.isPaused || !this.playbackData) return;
 
     // Advance simulated clock
     const minutesAdded = (2 * this.speedMultiplier) / 60;
     this.simulatedMinutes = (this.simulatedMinutes + minutesAdded) % (24 * 60);
 
-    const timeFactor = this.getTimeOfDayFactor(this.simulatedMinutes);
+    const currentHour = Math.floor(this.simulatedMinutes / 60) % 24;
+    const nextHour = (currentHour + 1) % 24;
+    const fraction = (this.simulatedMinutes % 60) / 60.0;
 
-    // Dynamic Vehicle Flow & Demand Simulation
+    // Dynamic Vehicle Flow & Demand Simulation (L4 Interpolation)
     this.zones = this.zones.map((zone) => {
       if (!zone.is_active) return zone; // Skip processing for inactive zones
 
-      // 1. Demand Index fluctuates with diurnal curve + Poisson noise
-      const targetBaseDemand = 42 * timeFactor;
-      const demandNoise = this.getRandomNoise(-7, 7);
-      let newDemand = Math.max(10, Math.min(100, Math.round(targetBaseDemand + demandNoise)));
-
-      // 2. Active Fleet Dynamics (Random Walk for idle cars)
-      let activeFleet = zone.activeFleet || 50;
-
-      // Cars drift between zones organically (Random Walk effect)
-      // Some cars leave the zone, some enter from neighbors. We simulate this macroscopically.
-      const driftNoise = this.getRandomNoise(-4, 4); 
+      const data = this.playbackData[zone.id]?.data;
+      if (!data) return zone;
       
-      // Drivers also reposition towards high subsidy zones organically
-      const driverFlowIn = Math.max(0, Math.floor((zone.subsidyCoefficient || 1.0) * 2) - 2);
+      const curr = data[currentHour];
+      const next = data[nextHour];
+      
+      // L4: Linear Interpolation for smooth playback transitions
+      const demand = Math.round(curr.req + (next.req - curr.req) * fraction);
+      const idleCars = Math.round(curr.idle + (next.idle - curr.idle) * fraction);
 
-      // High demand slightly "locks" active cars into trips, reducing visible idle cars temporarily
-      const tripsTaken = Math.min(activeFleet * 0.2, (newDemand / 100) * 8);
-
-      activeFleet = Math.max(5, Math.round(activeFleet + driftNoise + driverFlowIn - tripsTaken));
-
-      // 3. Compute Supply-Demand Gap & Status
-      const expectedFleetNeeded = newDemand / 2.0; 
-      const supplyRatio = expectedFleetNeeded > 0 ? (activeFleet / expectedFleetNeeded) : 1;
+      // Compute Supply-Demand Gap & Status
+      const expectedFleetNeeded = demand / 2.0; 
+      const supplyRatio = expectedFleetNeeded > 0 ? (idleCars / expectedFleetNeeded) : 1;
 
       let newStatus = 'balanced';
-      if (supplyRatio < 0.65 || newDemand >= 75) {
+      if (supplyRatio < 0.65 || demand >= 85) {
         newStatus = 'deficit';
-      } else if (supplyRatio > 1.35 && newDemand <= 35) {
+      } else if (supplyRatio > 1.35 && demand <= 35) {
         newStatus = 'surplus';
-      } else if (supplyRatio < 0.95 || newDemand >= 55) {
+      } else if (supplyRatio < 0.95 || demand >= 60) {
         newStatus = 'watch';
       }
 
       return {
         ...zone,
-        demandIndex: newDemand,
-        activeFleet: activeFleet,
+        demandIndex: demand,
+        activeFleet: idleCars, 
         status: newStatus
       };
     });
 
-    // Buffer the current tick state for all zones
+    // Update Active Anomalies for this hour
+    if (this.anomaliesData && this.anomaliesData.length > 0) {
+      const currentHourAnomalies = this.anomaliesData.filter(a => a.hour === currentHour);
+      this.activeAnomalies = currentHourAnomalies;
+      
+      // Auto-pause if anomalies detected and we haven't paused for this hour yet
+      if (currentHourAnomalies.length > 0 && this.lastPausedHour !== currentHour) {
+        this.isPaused = true;
+        this.lastPausedHour = currentHour;
+        console.log(`[Simulator] Auto-paused for anomalies at hour ${currentHour}. Awaiting AI Agent...`);
+      }
+    }
+
+    // Buffer the current tick state for all zones (Optional: disable in Playback to save DB)
     const currentTimeStr = this.formatSimulatedTime();
     const currentVirtualMins = Math.floor(this.simulatedMinutes);
     
@@ -298,6 +308,7 @@ class DataSimulator {
       simulatedMinutes: this.simulatedMinutes,
       speedMultiplier: this.speedMultiplier,
       isPaused: this.isPaused,
+      activeAnomalies: this.activeAnomalies,
       timestamp: Date.now()
     };
 
@@ -336,6 +347,7 @@ class DataSimulator {
       simulatedMinutes: this.simulatedMinutes,
       speedMultiplier: this.speedMultiplier,
       isPaused: this.isPaused,
+      activeAnomalies: this.activeAnomalies,
       timestamp: Date.now()
     });
 
