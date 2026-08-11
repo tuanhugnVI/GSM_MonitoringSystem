@@ -27,7 +27,7 @@ export default function Sidebar({
       {/* Collapse Toggle */}
       <button 
         onClick={onToggleCollapse}
-        className="absolute -right-3 top-6 bg-white border border-gray-200 shadow-md rounded-full p-1 text-[#006c49] hover:bg-gray-50 transition-colors z-[100]"
+        className="absolute -right-3 top-6 bg-white border border-gray-200 shadow-md rounded-full p-1 text-[#006C7A] hover:bg-gray-50 transition-colors z-[100]"
         title={isCollapsed ? "Mở rộng" : "Thu gọn"}
       >
         {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -35,13 +35,13 @@ export default function Sidebar({
 
       {/* Brand area */}
       <div className={`mb-6 flex items-center gap-3 transition-all ${isCollapsed ? 'justify-center' : ''}`}>
-        <div className="w-10 h-10 rounded-xl bg-[#10b981]/20 flex items-center justify-center border border-[#006c49]/20 shadow-sm shrink-0">
-          <span className="material-symbols-outlined text-[#006c49] text-2xl font-bold">hub</span>
+        <div className="w-10 h-10 rounded-xl bg-[#00BCD4]/20 flex items-center justify-center border border-[#006C7A]/20 shadow-sm shrink-0">
+          <span className="material-symbols-outlined text-[#006C7A] text-2xl font-bold">hub</span>
         </div>
         {!isCollapsed && (
           <div className="overflow-hidden whitespace-nowrap">
-            <h2 className="font-headline-md text-xl font-black text-[#006c49] leading-tight">Xanh SM</h2>
-            <div className="font-mono text-[10px] tracking-wider text-[#3c4a42]/70 uppercase font-semibold">
+            <h2 className="font-headline-md text-xl font-black text-[#006C7A] leading-tight">Xanh SM</h2>
+            <div className="font-mono text-[10px] tracking-wider text-[#3C4A4C]/70 uppercase font-semibold">
               {lang === 'vi' ? 'Trung tâm điều hành' : 'Command Center'}
             </div>
           </div>
@@ -60,11 +60,11 @@ export default function Sidebar({
               title={lang === 'vi' ? item.labelVi : item.labelEn}
               className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                 isActive
-                  ? 'bg-[#10b981] text-white shadow-md shadow-[#10b981]/20 font-bold'
-                  : 'text-[#3c4a42] hover:bg-[#006c49]/10'
+                  ? 'bg-[#00BCD4] text-white shadow-md shadow-[#00BCD4]/20 font-bold'
+                  : 'text-[#3C4A4C] hover:bg-[#006C7A]/10'
               } ${isCollapsed ? 'justify-center px-0 w-12 h-12 mx-auto' : ''}`}
             >
-              <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-white' : 'text-[#006c49]'}`} />
+              <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-white' : 'text-[#006C7A]'}`} />
               {!isCollapsed && <span className="truncate">{lang === 'vi' ? item.labelVi : item.labelEn}</span>}
             </button>
           );
@@ -74,30 +74,30 @@ export default function Sidebar({
       {/* Map Layer Controls (Visible on Dashboard) */}
       {!isCollapsed && currentView === 'dashboard' && (
         <div className="mb-6 p-3 bg-white/60 border border-black/5 rounded-xl flex flex-col gap-2 w-full animate-fadeIn">
-          <div className="flex items-center justify-between text-xs font-bold text-[#6c7a71] uppercase tracking-wider mb-1">
+          <div className="flex items-center justify-between text-xs font-bold text-[#6C7A7C] uppercase tracking-wider mb-1">
             <span className="flex items-center gap-1">
-              <Eye className="w-3.5 h-3.5 text-[#006c49]" />
+              <Eye className="w-3.5 h-3.5 text-[#006C7A]" />
               {lang === 'vi' ? 'Lớp hiển thị bản đồ' : 'Map Layers'}
             </span>
           </div>
-          <label className="flex items-center justify-between text-xs text-[#3c4a42] cursor-pointer hover:text-[#006c49]">
+          <label className="flex items-center justify-between text-xs text-[#3C4A4C] cursor-pointer hover:text-[#006C7A]">
             <span>{lang === 'vi' ? 'Lưới Hexagon H3 (Res 7)' : 'H3 Hex Grid (Res 7)'}</span>
-            <input type="checkbox" checked={layerToggles.hexGrid} onChange={() => onToggleLayer('hexGrid')} className="accent-[#006c49] rounded cursor-pointer" />
+            <input type="checkbox" checked={layerToggles.hexGrid} onChange={() => onToggleLayer('hexGrid')} className="accent-[#006C7A] rounded cursor-pointer" />
           </label>
-          <label className="flex items-center justify-between text-xs text-[#3c4a42] cursor-pointer hover:text-[#006c49]">
-            <span className="flex items-center gap-1 font-semibold text-[#006c49]">{lang === 'vi' ? 'Lưới H3 Res 9 (Micro)' : 'H3 Res 9 (Micro)'}</span>
-            <input type="checkbox" checked={layerToggles.hexGridRes9} onChange={() => onToggleLayer('hexGridRes9')} className="accent-[#006c49] rounded cursor-pointer" />
+          <label className="flex items-center justify-between text-xs text-[#3C4A4C] cursor-pointer hover:text-[#006C7A]">
+            <span className="flex items-center gap-1 font-semibold text-[#006C7A]">{lang === 'vi' ? 'Lưới H3 Res 9 (Micro)' : 'H3 Res 9 (Micro)'}</span>
+            <input type="checkbox" checked={layerToggles.hexGridRes9} onChange={() => onToggleLayer('hexGridRes9')} className="accent-[#006C7A] rounded cursor-pointer" />
           </label>
-          <label className="flex items-center justify-between text-xs text-[#3c4a42] cursor-pointer hover:text-[#006c49]">
+          <label className="flex items-center justify-between text-xs text-[#3C4A4C] cursor-pointer hover:text-[#006C7A]">
             <span>{lang === 'vi' ? 'Luồng điều chuyển' : 'Flow Arcs'}</span>
-            <input type="checkbox" checked={layerToggles.flowArcs} onChange={() => onToggleLayer('flowArcs')} className="accent-[#006c49] rounded cursor-pointer" />
+            <input type="checkbox" checked={layerToggles.flowArcs} onChange={() => onToggleLayer('flowArcs')} className="accent-[#006C7A] rounded cursor-pointer" />
           </label>
-          <label className="flex items-center justify-between text-xs text-[#3c4a42] cursor-pointer hover:text-[#006c49]">
+          <label className="flex items-center justify-between text-xs text-[#3C4A4C] cursor-pointer hover:text-[#006C7A]">
             <span className="flex items-center gap-1"><Zap className="w-3 h-3 text-amber-500" />{lang === 'vi' ? 'Trạm sạc VinFast' : 'EV Chargers'}</span>
-            <input type="checkbox" checked={layerToggles.chargers} onChange={() => onToggleLayer('chargers')} className="accent-[#006c49] rounded cursor-pointer" />
+            <input type="checkbox" checked={layerToggles.chargers} onChange={() => onToggleLayer('chargers')} className="accent-[#006C7A] rounded cursor-pointer" />
           </label>
           <div className="pt-2 border-t border-black/5 flex flex-col gap-1.5">
-            <span className="text-[10px] font-bold text-[#6c7a71] uppercase tracking-wider mb-0.5">
+            <span className="text-[10px] font-bold text-[#6C7A7C] uppercase tracking-wider mb-0.5">
               {lang === 'vi' ? 'Chế độ bản đồ nhiệt' : 'Heatmap Mode'}
             </span>
             <div className="grid grid-cols-3 gap-1 bg-black/5 p-1 rounded-lg">
@@ -105,7 +105,7 @@ export default function Sidebar({
                 onClick={() => onChangeHeatmapMode && onChangeHeatmapMode('gap')}
                 className={`py-1 text-[10px] font-mono font-bold rounded transition-all text-center ${
                   heatmapMode === 'gap'
-                    ? 'bg-[#006c49] text-white shadow-sm'
+                    ? 'bg-[#006C7A] text-white shadow-sm'
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
                 title={lang === 'vi' ? 'Hiển thị độ chênh lệch Thiếu/Dư xe' : 'Show Supply-Demand Gap'}
@@ -116,7 +116,7 @@ export default function Sidebar({
                 onClick={() => onChangeHeatmapMode && onChangeHeatmapMode('demand')}
                 className={`py-1 text-[10px] font-mono font-bold rounded transition-all text-center ${
                   heatmapMode === 'demand'
-                    ? 'bg-[#006c49] text-white shadow-sm'
+                    ? 'bg-[#006C7A] text-white shadow-sm'
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
                 title={lang === 'vi' ? 'Chỉ hiển thị Nhu cầu' : 'Demand Only'}
@@ -127,7 +127,7 @@ export default function Sidebar({
                 onClick={() => onChangeHeatmapMode && onChangeHeatmapMode('supply')}
                 className={`py-1 text-[10px] font-mono font-bold rounded transition-all text-center ${
                   heatmapMode === 'supply'
-                    ? 'bg-[#006c49] text-white shadow-sm'
+                    ? 'bg-[#006C7A] text-white shadow-sm'
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
                 title={lang === 'vi' ? 'Chỉ hiển thị Nguồn cung' : 'Supply Only'}
@@ -140,13 +140,13 @@ export default function Sidebar({
       )}
 
       {/* CTA & Footer */}
-      <div className={`mt-auto flex flex-col gap-3 pt-4 w-full ${!isCollapsed && 'border-t border-[#bbcabf]/30'}`}>
+      <div className={`mt-auto flex flex-col gap-3 pt-4 w-full ${!isCollapsed && 'border-t border-[#BBC8CA]/30'}`}>
         <button
           onClick={onOpenDeployModal}
           title={lang === 'vi' ? 'Triển khai điều chuyển' : 'Deploy Rebalance'}
-          className={`btn-primary-neon py-2.5 rounded-xl font-bold flex justify-center items-center gap-2 shadow-lg shadow-[#006c49]/20 transition-all ${isCollapsed ? 'w-12 h-12 mx-auto px-0' : 'w-full px-3'}`}
+          className={`btn-primary-neon py-2.5 rounded-xl font-bold flex justify-center items-center gap-2 shadow-lg shadow-[#006C7A]/20 transition-all ${isCollapsed ? 'w-12 h-12 mx-auto px-0' : 'w-full px-3'}`}
         >
-          <Rocket className="w-5 h-5 text-[#26fedc] shrink-0" />
+          <Rocket className="w-5 h-5 text-[#00FFFF] shrink-0" />
           {!isCollapsed && <span className="text-xs uppercase tracking-wider truncate">{lang === 'vi' ? 'Triển khai' : 'Deploy'}</span>}
         </button>
 
@@ -154,9 +154,9 @@ export default function Sidebar({
           <button
             onClick={() => alert('Support 1900 2088')}
             title={lang === 'vi' ? 'Trợ giúp & Hỗ trợ' : 'Help & Support'}
-            className={`flex items-center gap-3 py-2 text-xs font-medium text-[#3c4a42] hover:bg-[#006c49]/10 rounded-lg transition-all ${isCollapsed ? 'w-10 h-10 justify-center px-0' : 'px-3 w-full'}`}
+            className={`flex items-center gap-3 py-2 text-xs font-medium text-[#3C4A4C] hover:bg-[#006C7A]/10 rounded-lg transition-all ${isCollapsed ? 'w-10 h-10 justify-center px-0' : 'px-3 w-full'}`}
           >
-            <HelpCircle className="w-4 h-4 text-[#6c7a71] shrink-0" />
+            <HelpCircle className="w-4 h-4 text-[#6C7A7C] shrink-0" />
             {!isCollapsed && <span>{lang === 'vi' ? 'Trợ giúp' : 'Support'}</span>}
           </button>
           <button

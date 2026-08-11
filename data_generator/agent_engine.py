@@ -286,11 +286,19 @@ Sau khi tính toán xong, nếu thấy ROI > 0 thì đề xuất Rebalance. Nế
 Khi đã chốt phương án, hãy kết thúc bằng cụm từ: "FINAL_PLAN_READY"
 """
 
+    gio = anomaly_context.get("hour")
+    mo_ta_gio = f"{gio}:00" if gio is not None else "không rõ"
+
     user_prompt = f"""
 [ANOMALY DETECTED]
+Thời điểm: {mo_ta_gio} (giờ Hà Nội)
 Tầng: {anomaly_context.get('layer', 'N/A')} - {anomaly_context.get('type', 'N/A')}
 Khu vực: {deficit_zone['name']} (Nhu cầu: {metrics.get('requests', 0)}, Xe rảnh: {metrics.get('idle', 0)})
 Thiếu hụt: {deficit_zone['deficit']} xe.
+
+Hãy suy nghĩ như một điều phối viên am hiểu Hà Nội: khung giờ này và đặc điểm
+khu vực này thường kéo theo nhu cầu gì (giờ tan tầm, khu văn phòng, trường học,
+trung tâm thương mại, bến xe, phố ăn đêm...).
 """
 
     try:
@@ -367,7 +375,7 @@ Thiếu hụt: {deficit_zone['deficit']} xe.
       "eta_after": "<số phút kèm chữ p>",
       "cost_vnd": <số nguyên VNĐ>
     },
-    "reasoning": ["<gạch đầu dòng 1>", "<gạch đầu dòng 2>", "<gạch đầu dòng 3>"],
+    "reasoning": ["<câu kể bối cảnh>", "<câu kể hệ quả>", "<câu kể phương án>"],
     "confidence_score": <số thực từ 0.0 đến 1.0>
   }]
 }"""
@@ -386,7 +394,25 @@ QUY TẮC BẮT BUỘC:
 - Mọi con số phải lấy ĐÚNG từ kết quả TOOL ở trên. Tuyệt đối không tự bịa,
   không làm tròn khác đi, không dùng số minh hoạ trong phần mô tả schema.
 - Toàn bộ nội dung chữ (title, reasoning) viết bằng tiếng Việt có dấu.
-- reasoning gồm đúng 3 gạch đầu dòng, nói về tài chính và kết quả OR-Tools.
+
+- reasoning gồm ĐÚNG 3 CÂU KỂ, viết như một điều phối viên kỳ cựu đang giải
+  thích tình hình cho đồng nghiệp qua bộ đàm. Người đọc phải hình dung được
+  chuyện gì đang xảy ra ngoài đường, KHÔNG phải đọc một bảng chỉ số.
+    Câu 1 - BỐI CẢNH: {mo_ta_gio} ở {deficit_zone['name']} đang diễn ra chuyện
+      gì và vì sao. Suy luận từ khung giờ và đặc điểm khu vực: giờ tan tầm,
+      khu văn phòng, trường học, trung tâm thương mại, bến xe, phố ăn đêm...
+    Câu 2 - HỆ QUẢ nếu không can thiệp: khách chờ lâu rồi bỏ sang hãng khác,
+      tài xế mất cuốc, uy tín khu vực đi xuống.
+    Câu 3 - PHƯƠNG ÁN: lấy xe từ đâu, vì sao chọn nguồn đó, đánh đổi là gì.
+
+  Viết tự nhiên như lời nói. MỖI CÂU TỐI ĐA MỘT CON SỐ, và chỉ dùng khi con số
+  đó thực sự làm câu chuyện rõ hơn. Cấm liệt kê chỉ số kiểu "ROI 35.7%, chi phí
+  1.473.750 VNĐ, quãng đường 3.93 km" - các số đó đã hiện ở ô riêng trên giao
+  diện rồi, nhắc lại là thừa.
+
+  Ví dụ giọng văn mong muốn:
+    "Cuối giờ chiều quanh Keangnam, dân văn phòng đổ ra cùng lúc nên nhu cầu
+     gọi xe vọt lên gấp đôi lượng xe đang trống."
 """
 
         final_response = client.chat.completions.create(

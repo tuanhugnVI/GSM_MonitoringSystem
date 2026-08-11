@@ -348,7 +348,7 @@ export default function App({ user, onSignOut }) {
       )}
 
       {currentView === 'proposals' && (
-        <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
+        <div className={`absolute inset-0 overflow-y-auto transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
           <ProposalsView 
             proposals={proposals} 
             policy={policy}
@@ -427,19 +427,19 @@ export default function App({ user, onSignOut }) {
       )}
 
       {currentView === 'analytics' && (
-        <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
+        <div className={`absolute inset-0 overflow-y-auto transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
           <AnalyticsView summary={analytics} lang={lang} />
         </div>
       )}
 
       {currentView === 'history' && (
-        <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
+        <div className={`absolute inset-0 overflow-y-auto transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
           <HistoryView commands={commands} lang={lang} />
         </div>
       )}
 
       {currentView === 'zones' && (
-        <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
+        <div className={`absolute inset-0 overflow-y-auto transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
           <PolicyView policy={policy} onSave={handleSavePolicy} lang={lang} />
         </div>
       )}
@@ -449,8 +449,8 @@ export default function App({ user, onSignOut }) {
       <NotificationsDrawer isOpen={isAlertsOpen} onClose={() => setIsAlertsOpen(false)} alerts={alerts} onMarkAllAsRead={() => { setAlerts(prev => prev.map(a => ({ ...a, read: true }))); showToast(lang === 'vi' ? 'Đã đánh dấu tất cả là đã đọc' : 'Marked all as read'); }} lang={lang} />
 
       {toastMessage && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[200] bg-[#006c49] text-white px-5 py-2.5 rounded-full shadow-2xl border border-[#26fedc] flex items-center gap-2 text-xs font-mono font-bold animate-bounce">
-          <CheckCircle2 className="w-4 h-4 text-[#26fedc]" />
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[200] bg-[#006C7A] text-white px-5 py-2.5 rounded-full shadow-2xl border border-[#00FFFF] flex items-center gap-2 text-xs font-mono font-bold animate-bounce">
+          <CheckCircle2 className="w-4 h-4 text-[#00FFFF]" />
           <span>{toastMessage}</span>
         </div>
       )}

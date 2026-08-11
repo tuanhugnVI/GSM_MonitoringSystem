@@ -35,10 +35,10 @@ function ProposalCard({ prop, policy, onApprove, onReject, lang }) {
   };
 
   return (
-    <div className={`bg-white rounded-2xl p-5 shadow-md border transition-all flex flex-col justify-between ${isApproved ? 'border-emerald-300 ring-1 ring-emerald-200' : 'border-gray-100 hover:border-[#006c49]/30'}`}>
+    <div className={`bg-white rounded-2xl p-5 shadow-md border transition-all flex flex-col justify-between ${isApproved ? 'border-emerald-300 ring-1 ring-emerald-200' : 'border-gray-100 hover:border-[#006C7A]/30'}`}>
       <div>
         <div className="flex justify-between items-start mb-3">
-          <span className="text-xs font-mono font-bold text-[#006c49] bg-[#006c49]/10 px-2.5 py-1 rounded-lg">{prop.id}</span>
+          <span className="text-xs font-mono font-bold text-[#006C7A] bg-[#006C7A]/10 px-2.5 py-1 rounded-lg">{prop.id}</span>
           <span className={`text-xs font-bold font-mono px-2.5 py-1 rounded-full uppercase ${isApproved ? 'bg-emerald-100 text-emerald-800' : isPending ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'}`}>{prop.status}</span>
         </div>
         <h3 className="font-bold text-base text-[#1b1b1b] mb-3">{prop.title}</h3>
@@ -46,13 +46,13 @@ function ProposalCard({ prop, policy, onApprove, onReject, lang }) {
         <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 mb-4 space-y-2">
           <div className="flex items-center justify-between text-xs font-semibold">
             <span className="text-gray-600">{prop.sourceZone}</span>
-            <ArrowRight className="w-4 h-4 text-[#006c49]" />
-            <span className="text-[#006c49] font-bold">{prop.targetZone}</span>
+            <ArrowRight className="w-4 h-4 text-[#006C7A]" />
+            <span className="text-[#006C7A] font-bold">{prop.targetZone}</span>
           </div>
           <div className="flex justify-between items-center text-xs font-mono pt-2 border-t border-gray-200">
             <div><span className="text-gray-400">Số lượng: </span><strong className="text-gray-900">{prop.vehicleCount} xe</strong></div>
             <div><span className="text-gray-400">FFR: </span><strong className="text-emerald-600">{prop.ffrGain}</strong></div>
-            <div><span className="text-gray-400">ETA: </span><strong className="text-[#006c49]">{prop.etaReduction}</strong></div>
+            <div><span className="text-gray-400">ETA: </span><strong className="text-[#006C7A]">{prop.etaReduction}</strong></div>
           </div>
         </div>
 
@@ -60,14 +60,14 @@ function ProposalCard({ prop, policy, onApprove, onReject, lang }) {
           <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Lý do đề xuất</div>
           <ul className="text-xs space-y-1 text-gray-600">
             {(prop.reasoning || []).map((r, i) => (
-              <li key={i} className="flex items-start gap-1.5"><span className="text-[#006c49] font-bold">•</span><span>{r}</span></li>
+              <li key={i} className="flex items-start gap-1.5"><span className="text-[#006C7A] font-bold">•</span><span>{r}</span></li>
             ))}
           </ul>
         </div>
 
         {isPending && (
-          <div className="mb-4 rounded-xl border border-[#006c49]/20 bg-[#006c49]/[0.03] p-3 space-y-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#006c49] uppercase tracking-wider">
+          <div className="mb-4 rounded-xl border border-[#006C7A]/20 bg-[#006C7A]/[0.03] p-3 space-y-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#006C7A] uppercase tracking-wider">
               <UserCheck className="w-3.5 h-3.5" />
               <span>Điều phối viên quyết định</span>
             </div>
@@ -75,12 +75,12 @@ function ProposalCard({ prop, policy, onApprove, onReject, lang }) {
             <div>
               <div className="flex justify-between items-baseline mb-1">
                 <label className="text-xs font-semibold text-gray-700">Giá động</label>
-                <span className="text-sm font-bold font-mono text-[#006c49]">{surge.toFixed(1)}x</span>
+                <span className="text-sm font-bold font-mono text-[#006C7A]">{surge.toFixed(1)}x</span>
               </div>
               <input
                 type="range" min="1" max={policy.maxSurgeMultiplier} step="0.1" value={surge}
                 onChange={(e) => setSurge(Number(e.target.value))}
-                className="w-full accent-[#006c49]"
+                className="w-full accent-[#006C7A]"
               />
               <div className="flex justify-between text-[10px] text-gray-400 font-mono">
                 <span>1.0x (giữ giá)</span>
@@ -92,7 +92,7 @@ function ProposalCard({ prop, policy, onApprove, onReject, lang }) {
               <label className="text-xs font-semibold text-gray-700 block mb-1">Gói huy động</label>
               <select
                 value={tenGoi} onChange={(e) => setTenGoi(e.target.value)}
-                className="w-full h-9 px-2 bg-white border border-gray-200 rounded-lg text-xs outline-none focus:border-[#006c49] transition"
+                className="w-full h-9 px-2 bg-white border border-gray-200 rounded-lg text-xs outline-none focus:border-[#006C7A] transition"
               >
                 {policy.mobilizationPackages.map(p => (
                   <option key={p.name} value={p.name}>
@@ -125,7 +125,7 @@ function ProposalCard({ prop, policy, onApprove, onReject, lang }) {
             </button>
             <button onClick={handleApprove} disabled={dangGui}
               className="flex-1 py-2 px-3 btn-primary-neon rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 shadow-md disabled:opacity-60">
-              <CheckCircle2 className="w-4 h-4 text-[#26fedc]" />
+              <CheckCircle2 className="w-4 h-4 text-[#00FFFF]" />
               <span>{dangGui ? 'Đang lưu...' : 'Phê duyệt'}</span>
             </button>
           </>
@@ -150,8 +150,8 @@ export default function ProposalsView({ proposals = [], onApprove, onReject, pol
     <div className="pt-20 pb-12 px-6 max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/80 backdrop-blur-md p-6 rounded-2xl border border-black/5 shadow-sm">
         <div>
-          <div className="flex items-center gap-2 text-[#006c49] font-bold text-xs uppercase tracking-wider mb-1">
-            <Sparkles className="w-4 h-4 text-[#10b981]" /><span>Động cơ AI Agent</span>
+          <div className="flex items-center gap-2 text-[#006C7A] font-bold text-xs uppercase tracking-wider mb-1">
+            <Sparkles className="w-4 h-4 text-[#00BCD4]" /><span>Động cơ AI Agent</span>
           </div>
           <h1 className="text-2xl font-extrabold text-[#1b1b1b]">Danh sách Đề xuất Điều chuyển</h1>
           <p className="text-xs text-gray-500 mt-1">
@@ -165,7 +165,7 @@ export default function ProposalsView({ proposals = [], onApprove, onReject, pol
           </div>
           <div className="px-4 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
             <div className="text-[10px] text-emerald-800 font-bold uppercase">Đã duyệt</div>
-            <div className="text-lg font-bold font-mono text-[#006c49]">
+            <div className="text-lg font-bold font-mono text-[#006C7A]">
               {proposals.filter(p => p.status === 'approved').length} / {proposals.length}
             </div>
           </div>

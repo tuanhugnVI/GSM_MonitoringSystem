@@ -24,8 +24,8 @@ export default function TemporalForecastBar({
     <div className="pointer-events-auto absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 z-50">
       {/* Simulation Clock & Controls Bar */}
       <div className="flex items-center gap-2 bg-[#1b1b1b]/90 text-white px-4 py-1.5 rounded-full backdrop-blur-md border border-white/20 shadow-2xl">
-        <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-[#26fedc] pr-2 border-r border-white/20">
-          <Clock className="w-3.5 h-3.5 animate-pulse text-[#26fedc]" />
+        <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-[#00FFFF] pr-2 border-r border-white/20">
+          <Clock className="w-3.5 h-3.5 animate-pulse text-[#00FFFF]" />
           <span>{simulatedTimeStr}</span>
         </div>
 
@@ -49,7 +49,7 @@ export default function TemporalForecastBar({
               onClick={() => onChangeSpeed && onChangeSpeed(m)}
               className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-md transition-all ${
                 speedMultiplier === m
-                  ? 'bg-[#006c49] text-white border border-[#26fedc]/50'
+                  ? 'bg-[#006C7A] text-white border border-[#00FFFF]/50'
                   : 'text-gray-300 hover:bg-white/10'
               }`}
             >
@@ -65,13 +65,13 @@ export default function TemporalForecastBar({
           const isActive = forecastTime === item.id;
           return (
             <React.Fragment key={item.id}>
-              {index > 0 && <div className="w-6 h-px bg-[#bbcabf]/50" />}
+              {index > 0 && <div className="w-6 h-px bg-[#BBC8CA]/50" />}
               <button
                 onClick={() => onSelectForecast(item.id)}
                 className={`font-mono text-xs font-bold transition-all px-3 py-1 rounded-full ${
                   isActive
-                    ? 'text-[#006c49] bg-[#006c49]/15 border border-[#006c49]/40 shadow-[0_0_10px_rgba(16,185,129,0.25)]'
-                    : 'text-[#6c7a71] hover:text-[#1b1b1b]'
+                    ? 'text-[#006C7A] bg-[#006C7A]/15 border border-[#006C7A]/40 shadow-[0_0_10px_rgba(0, 188, 212,0.25)]'
+                    : 'text-[#6C7A7C] hover:text-[#1b1b1b]'
                 }`}
               >
                 {lang === 'vi' ? item.labelVi : item.labelEn}

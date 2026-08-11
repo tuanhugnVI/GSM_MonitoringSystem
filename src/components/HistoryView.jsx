@@ -14,19 +14,19 @@ export default function HistoryView({ commands = [], lang = 'vi' }) {
     <div className="pt-20 pb-12 px-6 max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/80 backdrop-blur-md p-6 rounded-2xl border border-black/5 shadow-sm">
         <div>
-          <div className="flex items-center gap-2 text-[#006c49] font-bold text-xs uppercase tracking-wider mb-1"><History className="w-4 h-4 text-[#10b981]" /><span>{lang === 'vi' ? 'Nhật ký Vận hành' : 'Operational Logs'}</span></div>
+          <div className="flex items-center gap-2 text-[#006C7A] font-bold text-xs uppercase tracking-wider mb-1"><History className="w-4 h-4 text-[#00BCD4]" /><span>{lang === 'vi' ? 'Nhật ký Vận hành' : 'Operational Logs'}</span></div>
           <h1 className="text-2xl font-extrabold text-[#1b1b1b]">{lang === 'vi' ? 'Lịch sử Điều chuyển Đội xe' : 'Rebalance Dispatch History'}</h1>
           <p className="text-xs text-gray-500 mt-1">{lang === 'vi' ? 'Tra cứu tất cả các lệnh điều phối xe đã và đang thực hiện tại Hà Nội' : 'Audit log of all past and live EV dispatch orders in Hanoi'}</p>
         </div>
         <div className="flex items-center gap-3">
-          <button onClick={exportCSV} className="px-4 py-2 bg-[#006c49] hover:bg-[#005236] text-white rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-md transition-all"><Download className="w-4 h-4" /><span>{lang === 'vi' ? 'Xuất File CSV' : 'Export CSV'}</span></button>
+          <button onClick={exportCSV} className="px-4 py-2 bg-[#006C7A] hover:bg-[#005236] text-white rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-md transition-all"><Download className="w-4 h-4" /><span>{lang === 'vi' ? 'Xuất File CSV' : 'Export CSV'}</span></button>
         </div>
       </div>
 
       <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder={lang === 'vi' ? 'Tìm theo Mã lệnh hoặc Tên quận...' : 'Search by CMD ID or District name...'} className="w-full h-10 pl-10 pr-4 bg-gray-50 border border-gray-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#26fedc]" />
+          <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder={lang === 'vi' ? 'Tìm theo Mã lệnh hoặc Tên quận...' : 'Search by CMD ID or District name...'} className="w-full h-10 pl-10 pr-4 bg-gray-50 border border-gray-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#00FFFF]" />
         </div>
         <div className="text-xs font-mono text-gray-500">{filteredCommands.length} {lang === 'vi' ? 'kết quả' : 'records'}</div>
       </div>
@@ -49,9 +49,9 @@ export default function HistoryView({ commands = [], lang = 'vi' }) {
             <tbody className="divide-y divide-gray-100 text-xs font-mono text-gray-700">
               {filteredCommands.map((cmd) => (
                 <tr key={cmd.id} className="hover:bg-gray-50/80 transition-colors">
-                  <td className="py-3.5 px-4 font-bold text-[#006c49]">{cmd.id}</td>
+                  <td className="py-3.5 px-4 font-bold text-[#006C7A]">{cmd.id}</td>
                   <td className="py-3.5 px-4 font-semibold text-gray-900">{cmd.sourceName}</td>
-                  <td className="py-3.5 px-4 font-semibold text-[#006c49]">{cmd.targetName}</td>
+                  <td className="py-3.5 px-4 font-semibold text-[#006C7A]">{cmd.targetName}</td>
                   <td className="py-3.5 px-4">
                     <span className="bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded border border-emerald-200 font-bold">{cmd.vehicleCount} xe</span>
                   </td>

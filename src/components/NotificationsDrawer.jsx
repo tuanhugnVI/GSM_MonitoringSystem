@@ -11,11 +11,11 @@ export default function NotificationsDrawer({ isOpen, onClose, alerts = [], onMa
         <div className="w-screen max-w-md bg-white shadow-2xl border-l border-gray-100 flex flex-col">
           <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
             <div className="flex items-center gap-2">
-              <Bell className="w-5 h-5 text-[#006c49]" />
+              <Bell className="w-5 h-5 text-[#006C7A]" />
               <h2 className="font-bold text-base text-[#1b1b1b]">{lang === 'vi' ? 'Thông báo vận hành GSM' : 'Operational Notifications'}</h2>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={onMarkAllAsRead} className="text-xs text-[#006c49] font-semibold hover:underline">{lang === 'vi' ? 'Đánh dấu đã đọc' : 'Mark all read'}</button>
+              <button onClick={onMarkAllAsRead} className="text-xs text-[#006C7A] font-semibold hover:underline">{lang === 'vi' ? 'Đánh dấu đã đọc' : 'Mark all read'}</button>
               <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors"><X className="w-5 h-5" /></button>
             </div>
           </div>
@@ -24,10 +24,10 @@ export default function NotificationsDrawer({ isOpen, onClose, alerts = [], onMa
               <div className="text-center text-gray-400 py-12 text-sm">{lang === 'vi' ? 'Không có thông báo mới' : 'No new notifications'}</div>
             ) : (
               alerts.map((alert) => (
-                <div key={alert.id} className={`p-3.5 rounded-xl border transition-all ${alert.type === 'critical' ? 'bg-red-50/70 border-red-200' : alert.type === 'warning' ? 'bg-amber-50/70 border-amber-200' : 'bg-emerald-50/70 border-emerald-200'} ${!alert.read ? 'ring-1 ring-[#006c49]/30' : 'opacity-80'}`}>
+                <div key={alert.id} className={`p-3.5 rounded-xl border transition-all ${alert.type === 'critical' ? 'bg-red-50/70 border-red-200' : alert.type === 'warning' ? 'bg-amber-50/70 border-amber-200' : 'bg-emerald-50/70 border-emerald-200'} ${!alert.read ? 'ring-1 ring-[#006C7A]/30' : 'opacity-80'}`}>
                   <div className="flex justify-between items-start mb-1">
                     <div className="flex items-center gap-1.5 font-bold text-xs">
-                      {alert.type === 'critical' ? <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" /> : alert.type === 'warning' ? <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" /> : <Info className="w-4 h-4 text-[#006c49] shrink-0" />}
+                      {alert.type === 'critical' ? <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" /> : alert.type === 'warning' ? <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" /> : <Info className="w-4 h-4 text-[#006C7A] shrink-0" />}
                       <span className="text-gray-900">{lang === 'vi' ? alert.title : alert.titleEn}</span>
                     </div>
                     <span className="text-[10px] font-mono text-gray-400">{alert.timestamp}</span>

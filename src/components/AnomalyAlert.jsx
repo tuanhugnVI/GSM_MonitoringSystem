@@ -103,13 +103,13 @@ export default function AnomalyAlert({ anomalies = [], zones = [], isAgentThinki
           <div className="shrink-0 self-center">
             {isAgentThinking ? (
               <div className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-gray-500">
-                <Loader2 className="w-4 h-4 animate-spin text-[#006c49]" />
+                <Loader2 className="w-4 h-4 animate-spin text-[#006C7A]" />
                 <span>AI đang tính phương án...</span>
               </div>
             ) : (
               <button
                 onClick={onGoToProposals}
-                className="flex items-center gap-1.5 px-4 py-2.5 bg-[#006c49] hover:bg-[#005a3d] text-white rounded-xl text-xs font-bold shadow-md transition active:scale-95"
+                className="flex items-center gap-1.5 px-4 py-2.5 bg-[#006C7A] hover:bg-[#005A66] text-white rounded-xl text-xs font-bold shadow-md transition active:scale-95"
               >
                 <span>Xem phương án xử lý</span>
                 <ArrowRight className="w-4 h-4" />

@@ -31,7 +31,7 @@ export default function AuthGate({ children }) {
   if (isCheckingSession) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-[#f9f9f9]">
-        <Loader2 className="w-6 h-6 animate-spin text-[#006c49]" />
+        <Loader2 className="w-6 h-6 animate-spin text-[#006C7A]" />
       </div>
     );
   }

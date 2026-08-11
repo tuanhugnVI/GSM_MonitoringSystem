@@ -21,15 +21,25 @@ models_to_try = [
     "llama-3.1-8b-instant",
 ]
 
+# Một lượt Agent thật tốn khoảng 5-8 nghìn token. Phải xin đúng tầm đó thì phép
+# thử mới có ý nghĩa: request tí hon vẫn lọt qua khi TPD sắp cạn, khiến script
+# báo "còn quota" trong khi Agent thật lại hỏng.
+NGAN_SACH_MOT_LUOT = 6000
+
 for m in models_to_try:
     try:
         client.chat.completions.create(
             model=m,
             messages=[{"role": "user", "content": "ping"}],
-            max_tokens=5,
+            max_tokens=NGAN_SACH_MOT_LUOT,
         )
         print(f"CÒN QUOTA   {m}")
     except Exception as e:
         msg = str(e).replace("\n", " ")
-        label = "HẾT QUOTA  " if "rate_limit" in msg or "429" in msg else "LỖI        "
-        print(f"{label} {m}: {msg[:120]}")
+        if "rate_limit" in msg or "429" in msg:
+            # Trích phần hạn mức cho biết còn thiếu bao nhiêu.
+            import re
+            chi_tiet = re.search(r"Limit \d+, Used \d+", msg)
+            print(f"HẾT QUOTA   {m}" + (f" ({chi_tiet.group()})" if chi_tiet else ""))
+        else:
+            print(f"LỖI         {m}: {msg[:120]}")

@@ -2,9 +2,9 @@
 
 @layer base {
   :root {
-    --primary: #006c49;
-    --primary-container: #10b981;
-    --secondary-fixed: #26fedc;
+    --primary: #006C7A;
+    --primary-container: #00BCD4;
+    --secondary-fixed: #00FFFF;
     --tertiary-container: #c79d15;
     --error: #ba1a1a;
   }
@@ -15,50 +15,50 @@
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.6);
-  box-shadow: 0 8px 32px 0 rgba(16, 185, 129, 0.08);
+  box-shadow: 0 8px 32px 0 rgba(0, 188, 212, 0.08);
 }
 
 .active-glass-panel {
-  box-shadow: 0 0 18px rgba(16, 185, 129, 0.15), 0 8px 32px 0 rgba(16, 185, 129, 0.08);
-  border: 1px solid rgba(38, 254, 220, 0.5);
+  box-shadow: 0 0 18px rgba(0, 188, 212, 0.15), 0 8px 32px 0 rgba(0, 188, 212, 0.08);
+  border: 1px solid rgba(0, 255, 255, 0.5);
 }
 
 .neon-text-glow {
-  text-shadow: 0 0 8px rgba(38, 254, 220, 0.5);
+  text-shadow: 0 0 8px rgba(0, 255, 255, 0.5);
 }
 
 .btn-primary-neon {
-  background-color: #006c49;
+  background-color: #006C7A;
   color: white;
   transition: all 0.3s ease;
 }
 
 .btn-primary-neon:hover {
-  box-shadow: 0 0 15px #26fedc;
+  box-shadow: 0 0 15px #00FFFF;
   background-color: #005236;
 }
 
 .btn-ghost-neon {
   background-color: transparent;
-  border: 1px solid #26fedc;
-  color: #006c49;
+  border: 1px solid #00FFFF;
+  color: #006C7A;
   transition: all 0.3s ease;
 }
 
 .btn-ghost-neon:hover {
-  background-color: rgba(38, 254, 220, 0.15);
+  background-color: rgba(0, 255, 255, 0.15);
 }
 
 .input-neon {
-  border: 1px solid #bbcabf;
-  border-bottom: 2px solid #6c7a71;
+  border: 1px solid #BBC8CA;
+  border-bottom: 2px solid #6C7A7C;
   background-color: rgba(255, 255, 255, 0.6);
   transition: all 0.3s ease;
 }
 
 .input-neon:focus {
-  border-color: #26fedc;
-  box-shadow: 0 2px 10px rgba(38, 254, 220, 0.25);
+  border-color: #00FFFF;
+  box-shadow: 0 2px 10px rgba(0, 255, 255, 0.25);
   outline: none;
 }
 
@@ -67,7 +67,7 @@
 }
 
 .data-row:hover {
-  background-color: rgba(38, 254, 220, 0.1);
+  background-color: rgba(0, 255, 255, 0.1);
 }
 
 /* H3 Hexagon Grid SVG Styles */
@@ -81,14 +81,14 @@
 
 .hex:hover {
   fill: rgba(255, 255, 255, 0.75);
-  stroke: #26fedc;
+  stroke: #00FFFF;
   stroke-width: 2.5;
-  filter: drop-shadow(0 0 6px #26fedc);
+  filter: drop-shadow(0 0 6px #00FFFF);
 }
 
 .hex-surplus {
-  fill: rgba(16, 185, 129, 0.35);
-  stroke: #10b981;
+  fill: rgba(0, 188, 212, 0.35);
+  stroke: #00BCD4;
 }
 
 .hex-watch {
@@ -102,15 +102,15 @@
 }
 
 .hex-selected {
-  fill: rgba(38, 254, 220, 0.25);
-  stroke: #26fedc;
+  fill: rgba(0, 255, 255, 0.25);
+  stroke: #00FFFF;
   stroke-width: 3.5;
-  filter: drop-shadow(0 0 12px #26fedc);
+  filter: drop-shadow(0 0 12px #00FFFF);
 }
 
 /* Flow Dash Animation */
 .flow-path {
-  stroke: #26fedc;
+  stroke: #00FFFF;
   stroke-width: 3.5;
   fill: none;
   stroke-dasharray: 10, 6;
@@ -124,7 +124,7 @@
 }
 
 .chevron-arrow {
-  color: #26fedc;
+  color: #00FFFF;
   font-weight: 700;
   letter-spacing: -2px;
 }
@@ -140,10 +140,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #bbcabf;
+  background: #BBC8CA;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #006c49;
+  background: #006C7A;
 }

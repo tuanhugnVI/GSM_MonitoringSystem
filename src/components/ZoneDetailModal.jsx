@@ -27,7 +27,7 @@ export default function ZoneDetailModal({ zone, onClose, lang = 'vi', onQuickDis
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
           <div className="p-3 bg-gray-50 rounded-xl border border-gray-100 text-center">
             <div className="text-[11px] text-gray-500 mb-1">{lang === 'vi' ? 'Đội xe hiện tại' : 'Active Fleet'}</div>
-            <div className="text-lg font-bold text-[#006c49] font-mono">{zone.activeFleet}</div>
+            <div className="text-lg font-bold text-[#006C7A] font-mono">{zone.activeFleet}</div>
           </div>
           <div className="p-3 bg-gray-50 rounded-xl border border-gray-100 text-center">
             <div className="text-[11px] text-gray-500 mb-1">{lang === 'vi' ? 'Chỉ tiêu cần có' : 'Target Quota'}</div>
@@ -42,7 +42,7 @@ export default function ZoneDetailModal({ zone, onClose, lang = 'vi', onQuickDis
         <div className="mb-6 bg-blue-50/50 p-3 rounded-xl border border-blue-100">
           <div className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2 flex items-center justify-between">
             <span>{lang === 'vi' ? 'Thông tin Môi trường' : 'Environment Info'}</span>
-            <span className="text-[11px] font-mono font-bold text-[#006c49]">{zone.weather.temp}°C, {zone.weather.condition}</span>
+            <span className="text-[11px] font-mono font-bold text-[#006C7A]">{zone.weather.temp}°C, {zone.weather.condition}</span>
           </div>
           <div className="text-[11px] text-gray-600">
             {lang === 'vi' ? 'Hệ số trợ giá áp dụng:' : 'Applicable Subsidy Coefficient:'} <strong className="text-blue-700">{zone.subsidyCoefficient || 1.0}x</strong>

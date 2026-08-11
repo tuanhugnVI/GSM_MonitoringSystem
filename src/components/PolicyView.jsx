@@ -27,7 +27,7 @@ function Field({ label, hint, unit, children }) {
 
 const numberInput =
   'w-32 h-9 px-3 bg-white border border-gray-200 rounded-lg font-mono text-sm text-right ' +
-  'outline-none focus:border-[#006c49] focus:ring-1 focus:ring-[#006c49] transition';
+  'outline-none focus:border-[#006C7A] focus:ring-1 focus:ring-[#006C7A] transition';
 
 export default function PolicyView({ policy, onSave, lang = 'vi' }) {
   const [draft, setDraft] = useState(policy);
@@ -68,8 +68,8 @@ export default function PolicyView({ policy, onSave, lang = 'vi' }) {
   return (
     <div className="pt-20 pb-12 px-6 max-w-4xl mx-auto space-y-6">
       <div className="bg-white/80 backdrop-blur-md p-6 rounded-2xl border border-black/5 shadow-sm">
-        <div className="flex items-center gap-2 text-[#006c49] font-bold text-xs uppercase tracking-wider mb-1">
-          <SlidersHorizontal className="w-4 h-4 text-[#10b981]" />
+        <div className="flex items-center gap-2 text-[#006C7A] font-bold text-xs uppercase tracking-wider mb-1">
+          <SlidersHorizontal className="w-4 h-4 text-[#00BCD4]" />
           <span>Chính sách vận hành</span>
         </div>
         <h1 className="text-2xl font-extrabold text-[#1b1b1b]">Một chính sách cho toàn thành phố</h1>
@@ -156,7 +156,7 @@ export default function PolicyView({ policy, onSave, lang = 'vi' }) {
             </p>
           </div>
           <button onClick={addPackage}
-            className="shrink-0 flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#006c49] border border-[#006c49]/30 rounded-lg hover:bg-[#006c49]/5 transition">
+            className="shrink-0 flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#006C7A] border border-[#006C7A]/30 rounded-lg hover:bg-[#006C7A]/5 transition">
             <Plus className="w-3.5 h-3.5" /> Thêm gói
           </button>
         </div>
@@ -169,13 +169,13 @@ export default function PolicyView({ policy, onSave, lang = 'vi' }) {
             <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1fr_7rem_7rem_2.5rem] gap-3 items-center bg-gray-50 rounded-xl p-2">
               <input type="text" value={pkg.name}
                 onChange={(e) => setPackage(idx, 'name', e.target.value)}
-                className="h-9 px-3 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-[#006c49] transition" />
+                className="h-9 px-3 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-[#006C7A] transition" />
               <input type="number" min="1" value={pkg.vehicles}
                 onChange={(e) => setPackage(idx, 'vehicles', Number(e.target.value))}
-                className="h-9 px-3 bg-white border border-gray-200 rounded-lg font-mono text-sm text-right outline-none focus:border-[#006c49] transition" />
+                className="h-9 px-3 bg-white border border-gray-200 rounded-lg font-mono text-sm text-right outline-none focus:border-[#006C7A] transition" />
               <input type="number" min="0" max="100" value={pkg.subsidy_percent}
                 onChange={(e) => setPackage(idx, 'subsidy_percent', Number(e.target.value))}
-                className="h-9 px-3 bg-white border border-gray-200 rounded-lg font-mono text-sm text-right outline-none focus:border-[#006c49] transition" />
+                className="h-9 px-3 bg-white border border-gray-200 rounded-lg font-mono text-sm text-right outline-none focus:border-[#006C7A] transition" />
               <button onClick={() => removePackage(idx)} title="Xoá gói"
                 className="h-9 w-9 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
                 <Trash2 className="w-4 h-4" />
@@ -198,7 +198,7 @@ export default function PolicyView({ policy, onSave, lang = 'vi' }) {
             </span>
           )}
           <button onClick={handleSave} disabled={isSaving}
-            className="flex items-center gap-2 px-5 py-2.5 bg-[#006c49] text-white rounded-xl font-bold text-sm shadow-md hover:bg-[#005a3d] disabled:opacity-60 transition">
+            className="flex items-center gap-2 px-5 py-2.5 bg-[#006C7A] text-white rounded-xl font-bold text-sm shadow-md hover:bg-[#005A66] disabled:opacity-60 transition">
             <Save className="w-4 h-4" />
             {isSaving ? 'Đang lưu...' : 'Lưu chính sách'}
           </button>

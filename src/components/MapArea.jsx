@@ -193,7 +193,7 @@ export default function MapArea({
               dashArray = '5, 5';
               weight = 2; // Increase weight so border is visible
             } else {
-              color = '#006c49'; // GSM green
+              color = '#006C7A'; // GSM green
               fillOpacity = 0.1; // Slightly more visible fill
               weight = isSelected ? 3 : 2;
             }
@@ -234,7 +234,7 @@ export default function MapArea({
                 <>
                   {zone.is_active && (
                     <Tooltip permanent direction="center" className="bg-transparent border-none shadow-none text-[10px] font-bold text-shadow-sm opacity-90" opacity={1}>
-                      <span className={isAnomaly ? "text-red-500 font-extrabold text-sm bg-white/50 px-1 rounded" : "text-[#006c49]"}>
+                      <span className={isAnomaly ? "text-red-500 font-extrabold text-sm bg-white/50 px-1 rounded" : "text-[#006C7A]"}>
                         {isAnomaly ? '⚠ ' : ''}{lang === 'vi' ? zone.name : zone.nameEn}
                       </span>
                     </Tooltip>
@@ -254,7 +254,7 @@ export default function MapArea({
                             if (e.target.value.trim() === '') e.target.value = (lang === 'vi' ? zone.name : zone.nameEn);
                             else if (e.target.value !== (lang === 'vi' ? zone.name : zone.nameEn)) onRenameZone && onRenameZone(zone.id, e.target.value); 
                           }}
-                          className="text-[12px] font-bold text-[#3c4a42] bg-gray-100 border-none outline-none w-full focus:bg-white focus:ring-2 ring-[#006c49] rounded px-2 py-1 placeholder-gray-400"
+                          className="text-[12px] font-bold text-[#3C4A4C] bg-gray-100 border-none outline-none w-full focus:bg-white focus:ring-2 ring-[#006C7A] rounded px-2 py-1 placeholder-gray-400"
                         />
                         <button 
                           onClick={(e) => {
@@ -262,7 +262,7 @@ export default function MapArea({
                             e.preventDefault();
                             if (onToggleZoneVisibility) onToggleZoneVisibility(zone.id);
                           }}
-                          className={`p-2 rounded-md transition-colors flex-shrink-0 ${zone.is_active ? 'text-white bg-[#006c49] hover:bg-[#005a3c]' : 'text-gray-600 bg-gray-200 hover:bg-gray-300'}`}
+                          className={`p-2 rounded-md transition-colors flex-shrink-0 ${zone.is_active ? 'text-white bg-[#006C7A] hover:bg-[#005a3c]' : 'text-gray-600 bg-gray-200 hover:bg-gray-300'}`}
                           title={zone.is_active ? 'Ẩn Zone' : 'Hiện Zone'}
                         >
                           {zone.is_active ? (
@@ -293,7 +293,7 @@ export default function MapArea({
                 [sourceZone.lat, sourceZone.lng],
                 [targetZone.lat, targetZone.lng]
               ]} 
-              pathOptions={{ color: '#26fedc', weight: 4, dashArray: '10, 10' }} 
+              pathOptions={{ color: '#00FFFF', weight: 4, dashArray: '10, 10' }} 
               className="animate-pulse"
             />
           );
@@ -305,7 +305,7 @@ export default function MapArea({
             key={ch.id} 
             positions={cellToBoundary(latLngToCell(ch.lat, ch.lng, 9))}
             pathOptions={{ 
-              color: ch.status === 'available' ? '#10b981' : '#c79d15', 
+              color: ch.status === 'available' ? '#00BCD4' : '#c79d15', 
               fillOpacity: 0.8,
               weight: 2
             }}
@@ -318,7 +318,7 @@ export default function MapArea({
       <div className="absolute bottom-8 right-8 z-[500] pointer-events-auto flex flex-col items-end">
         <button 
           onClick={() => setIsDrawingMode(!isDrawingMode)}
-          className="px-5 py-3 rounded-full text-xs font-bold uppercase tracking-wider shadow-2xl transition-all border-2 flex items-center gap-2 bg-white text-[#006c49] border-[#006c49] hover:bg-[#006c49] hover:text-white"
+          className="px-5 py-3 rounded-full text-xs font-bold uppercase tracking-wider shadow-2xl transition-all border-2 flex items-center gap-2 bg-white text-[#006C7A] border-[#006C7A] hover:bg-[#006C7A] hover:text-white"
         >
           <span>{lang === 'vi' ? 'Quản lý Khu vực' : 'Zone Manager'}</span>
         </button>
@@ -335,21 +335,21 @@ export default function MapArea({
             className="absolute z-[1000] pointer-events-none glass-panel px-3.5 py-2.5 rounded-xl shadow-2xl border border-white/80 transition-all duration-75 space-y-1"
             style={{ left: `${hoverPos.x + 15}px`, top: `${hoverPos.y + 15}px` }}
           >
-            <div className="font-bold text-xs text-[#006c49] flex items-center justify-between gap-3 border-b border-black/5 pb-1">
+            <div className="font-bold text-xs text-[#006C7A] flex items-center justify-between gap-3 border-b border-black/5 pb-1">
               <span>{lang === 'vi' ? hoveredZone.name : hoveredZone.nameEn}</span>
               <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-bold ${ratio < 0.6 ? 'bg-red-100 text-red-700' : ratio > 1.3 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
                 {ratio < 0.6 ? (lang === 'vi' ? 'Thiếu hụt xe' : 'Deficit') : ratio > 1.3 ? (lang === 'vi' ? 'Dư thừa xe' : 'Surplus') : (lang === 'vi' ? 'Cân bằng' : 'Balanced')}
               </span>
             </div>
-            <div className="text-[11px] text-[#3c4a42] font-mono flex items-center justify-between gap-3">
+            <div className="text-[11px] text-[#3C4A4C] font-mono flex items-center justify-between gap-3">
               <span>{lang === 'vi' ? 'Xe sẵn có (Cung):' : 'Active Fleet:'}</span>
               <strong className="text-gray-900">{hoveredZone.activeFleet} xe</strong>
             </div>
-            <div className="text-[11px] text-[#3c4a42] font-mono flex items-center justify-between gap-3">
+            <div className="text-[11px] text-[#3C4A4C] font-mono flex items-center justify-between gap-3">
               <span>{lang === 'vi' ? 'Nhu cầu (Demand):' : 'Current Demand:'}</span>
               <strong className="text-amber-600">{hoveredZone.demandIndex}/100</strong>
             </div>
-            <div className="text-[11px] text-[#3c4a42] font-mono flex items-center justify-between gap-3 border-t border-black/5 pt-1">
+            <div className="text-[11px] text-[#3C4A4C] font-mono flex items-center justify-between gap-3 border-t border-black/5 pt-1">
               <span>{lang === 'vi' ? 'Tỷ lệ đáp ứng (FFR):' : 'Fulfillment Rate:'}</span>
               <strong className={ffrPercent < 70 ? 'text-red-600' : 'text-emerald-600'}>{ffrPercent}%</strong>
             </div>
@@ -362,7 +362,7 @@ export default function MapArea({
         <div className="fixed inset-0 z-[2000] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 pointer-events-auto">
           <form onSubmit={handleConfirmCreateZone} className="glass-panel w-full max-w-sm p-6 rounded-2xl shadow-2xl border border-white/80 space-y-4 animate-scaleUp">
             <div className="flex items-center justify-between border-b border-black/10 pb-3">
-              <h3 className="font-bold text-base text-[#006c49] font-headline-md">
+              <h3 className="font-bold text-base text-[#006C7A] font-headline-md">
                 {lang === 'vi' ? 'Tạo Zone H3 Mới' : 'Create New H3 Zone'}
               </h3>
               <button type="button" onClick={() => setPendingLatLng(null)} className="text-gray-400 hover:text-gray-600 font-bold text-sm">✕</button>
@@ -377,7 +377,7 @@ export default function MapArea({
                 value={newZoneNameInput}
                 onChange={(e) => setNewZoneNameInput(e.target.value)}
                 placeholder={lang === 'vi' ? 'Ví dụ: Thanh Xuân, Nam Từ Liêm...' : 'E.g. Thanh Xuan...'}
-                className="w-full px-3 py-2 bg-white/80 border border-gray-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#006c49]"
+                className="w-full px-3 py-2 bg-white/80 border border-gray-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#006C7A]"
                 autoFocus
               />
             </div>
@@ -397,7 +397,7 @@ export default function MapArea({
               <button
                 type="submit"
                 disabled={!newZoneNameInput.trim()}
-                className="flex-1 py-2 rounded-xl text-xs font-mono font-bold bg-[#006c49] text-white hover:bg-[#005236] transition-colors shadow-md disabled:opacity-50"
+                className="flex-1 py-2 rounded-xl text-xs font-mono font-bold bg-[#006C7A] text-white hover:bg-[#005236] transition-colors shadow-md disabled:opacity-50"
               >
                 {lang === 'vi' ? 'Tạo Zone' : 'Create'}
               </button>

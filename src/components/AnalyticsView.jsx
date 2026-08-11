@@ -15,8 +15,8 @@ export default function AnalyticsView({ summary = {}, lang = 'vi' }) {
     { name: 'Hoàn Kiếm', active: 50, target: 49 }, { name: 'Nam Từ Liêm', active: 29, target: 32 },
   ];
   const modelData = [
-    { name: 'VinFast VF8', value: 110, color: '#006c49' }, { name: 'VinFast VF5', value: 125, color: '#10b981' },
-    { name: 'VinFast VFe34', value: 65, color: '#26fedc' }, { name: 'VinFast VF9', value: 20, color: '#c79d15' },
+    { name: 'VinFast VF8', value: 110, color: '#006C7A' }, { name: 'VinFast VF5', value: 125, color: '#00BCD4' },
+    { name: 'VinFast VFe34', value: 65, color: '#00FFFF' }, { name: 'VinFast VF9', value: 20, color: '#c79d15' },
   ];
 
   return (
@@ -27,8 +27,8 @@ export default function AnalyticsView({ summary = {}, lang = 'vi' }) {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4"><div className="p-3 bg-[#006c49]/10 text-[#006c49] rounded-xl"><Car className="w-6 h-6" /></div><div><div className="text-xs text-gray-500 font-medium">{lang === 'vi' ? 'Tổng đội xe' : 'Total Fleet'}</div><div className="text-xl font-bold font-mono text-[#1b1b1b]">{summary.totalFleet} {lang === 'vi' ? 'xe' : 'EVs'}</div></div></div>
-        <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4"><div className="p-3 bg-emerald-100 text-emerald-800 rounded-xl"><TrendingUp className="w-6 h-6" /></div><div><div className="text-xs text-gray-500 font-medium">{lang === 'vi' ? 'Tỷ lệ FFR' : 'Current FFR'}</div><div className="text-xl font-bold font-mono text-[#006c49]">{summary.currentFFR}%</div></div></div>
+        <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4"><div className="p-3 bg-[#006C7A]/10 text-[#006C7A] rounded-xl"><Car className="w-6 h-6" /></div><div><div className="text-xs text-gray-500 font-medium">{lang === 'vi' ? 'Tổng đội xe' : 'Total Fleet'}</div><div className="text-xl font-bold font-mono text-[#1b1b1b]">{summary.totalFleet} {lang === 'vi' ? 'xe' : 'EVs'}</div></div></div>
+        <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4"><div className="p-3 bg-emerald-100 text-emerald-800 rounded-xl"><TrendingUp className="w-6 h-6" /></div><div><div className="text-xs text-gray-500 font-medium">{lang === 'vi' ? 'Tỷ lệ FFR' : 'Current FFR'}</div><div className="text-xl font-bold font-mono text-[#006C7A]">{summary.currentFFR}%</div></div></div>
         <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4"><div className="p-3 bg-blue-100 text-blue-800 rounded-xl"><Clock className="w-6 h-6" /></div><div><div className="text-xs text-gray-500 font-medium">{lang === 'vi' ? 'ETA Trung bình' : 'Avg Arrival ETA'}</div><div className="text-xl font-bold font-mono text-blue-900">{summary.avgETA} {lang === 'vi' ? 'phút' : 'min'}</div></div></div>
         <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4"><div className="p-3 bg-emerald-100 text-emerald-700 rounded-xl"><Leaf className="w-6 h-6" /></div><div><div className="text-xs text-gray-500 font-medium">{lang === 'vi' ? 'Giảm CO2' : 'CO2 Saved'}</div><div className="text-xl font-bold font-mono text-emerald-700">{summary.co2SavedTons} {lang === 'vi' ? 'tấn' : 'tons'}</div></div></div>
       </div>
@@ -37,14 +37,14 @@ export default function AnalyticsView({ summary = {}, lang = 'vi' }) {
         <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
           <h2 className="text-base font-bold text-[#1b1b1b] mb-4 flex items-center justify-between">
             <span>{lang === 'vi' ? 'Diễn biến Tỷ lệ Phục vụ (FFR %) theo Giờ' : 'Hourly Fulfillment Rate (FFR %)'}</span>
-            <span className="text-xs font-mono text-[#006c49] bg-emerald-50 px-2.5 py-1 rounded-full font-bold">+2.4% vs hôm qua</span>
+            <span className="text-xs font-mono text-[#006C7A] bg-emerald-50 px-2.5 py-1 rounded-full font-bold">+2.4% vs hôm qua</span>
           </h2>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={ffrData}>
-                <defs><linearGradient id="colorFfr" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#006c49" stopOpacity={0.8}/><stop offset="95%" stopColor="#006c49" stopOpacity={0}/></linearGradient></defs>
-                <XAxis dataKey="time" stroke="#6c7a71" fontSize={11} /><YAxis domain={[85, 100]} stroke="#6c7a71" fontSize={11} /><Tooltip />
-                <Area type="monotone" dataKey="ffr" stroke="#006c49" strokeWidth={3} fillOpacity={1} fill="url(#colorFfr)" />
+                <defs><linearGradient id="colorFfr" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#006C7A" stopOpacity={0.8}/><stop offset="95%" stopColor="#006C7A" stopOpacity={0}/></linearGradient></defs>
+                <XAxis dataKey="time" stroke="#6C7A7C" fontSize={11} /><YAxis domain={[85, 100]} stroke="#6C7A7C" fontSize={11} /><Tooltip />
+                <Area type="monotone" dataKey="ffr" stroke="#006C7A" strokeWidth={3} fillOpacity={1} fill="url(#colorFfr)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -67,9 +67,9 @@ export default function AnalyticsView({ summary = {}, lang = 'vi' }) {
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={districtData}>
-              <XAxis dataKey="name" stroke="#6c7a71" fontSize={11} /><YAxis stroke="#6c7a71" fontSize={11} /><Tooltip />
-              <Bar dataKey="active" name={lang === 'vi' ? 'Hiện tại' : 'Active'} fill="#006c49" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="target" name={lang === 'vi' ? 'Chỉ tiêu' : 'Target'} fill="#bbcabf" radius={[6, 6, 0, 0]} />
+              <XAxis dataKey="name" stroke="#6C7A7C" fontSize={11} /><YAxis stroke="#6C7A7C" fontSize={11} /><Tooltip />
+              <Bar dataKey="active" name={lang === 'vi' ? 'Hiện tại' : 'Active'} fill="#006C7A" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="target" name={lang === 'vi' ? 'Chỉ tiêu' : 'Target'} fill="#BBC8CA" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

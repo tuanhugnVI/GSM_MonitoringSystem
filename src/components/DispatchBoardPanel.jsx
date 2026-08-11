@@ -11,12 +11,12 @@ export default function DispatchBoardPanel({ commands = [], lang = 'vi', onOpenD
     >
       <div className="drag-handle bg-white/70 px-4 py-3 border-b border-black/5 flex items-center justify-between cursor-move select-none">
         <div className="flex items-center gap-2">
-          <ArrowLeftRight className="w-5 h-5 text-[#006c49]" />
+          <ArrowLeftRight className="w-5 h-5 text-[#006C7A]" />
           <h3 className="font-headline-md text-base font-bold text-[#1b1b1b]">{lang === 'vi' ? 'Bảng Điều chuyển' : 'Active Rebalance'}</h3>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-mono font-bold text-[#6c7a71] bg-black/5 px-2 py-0.5 rounded-md">{activeCount} {lang === 'vi' ? 'Hoạt động' : 'Active'}</span>
-          <button onClick={onOpenDeployModal} className="p-1 hover:bg-[#006c49]/10 text-[#006c49] rounded transition-colors" title="Tạo lệnh mới"><Plus className="w-4 h-4" /></button>
+          <span className="text-xs font-mono font-bold text-[#6C7A7C] bg-black/5 px-2 py-0.5 rounded-md">{activeCount} {lang === 'vi' ? 'Hoạt động' : 'Active'}</span>
+          <button onClick={onOpenDeployModal} className="p-1 hover:bg-[#006C7A]/10 text-[#006C7A] rounded transition-colors" title="Tạo lệnh mới"><Plus className="w-4 h-4" /></button>
         </div>
       </div>
 
@@ -24,10 +24,10 @@ export default function DispatchBoardPanel({ commands = [], lang = 'vi', onOpenD
         {commands.map((cmd) => {
           const isActive = cmd.status === 'active';
           return (
-            <div key={cmd.id} className={`rounded-xl p-3 transition-all relative ${isActive ? 'bg-white/80 border border-[#26fedc]/60 ring-1 ring-[#26fedc]/30 shadow-[0_0_12px_rgba(38,254,220,0.15)]' : 'bg-white/40 border border-[#bbcabf]/30'}`}>
+            <div key={cmd.id} className={`rounded-xl p-3 transition-all relative ${isActive ? 'bg-white/80 border border-[#00FFFF]/60 ring-1 ring-[#00FFFF]/30 shadow-[0_0_12px_rgba(0, 255, 255,0.15)]' : 'bg-white/40 border border-[#BBC8CA]/30'}`}>
               <div className="flex justify-between items-center mb-2">
                 <div className="flex items-center gap-2">
-                  <span className={`w-2.5 h-2.5 rounded-full ${isActive ? 'bg-[#26fedc] animate-pulse' : 'bg-[#6c7a71]'}`} />
+                  <span className={`w-2.5 h-2.5 rounded-full ${isActive ? 'bg-[#00FFFF] animate-pulse' : 'bg-[#6C7A7C]'}`} />
                   <span className="font-mono text-xs font-bold text-[#1b1b1b]">{cmd.id}</span>
                 </div>
                 {cmd.subsidy && (<span className="text-[11px] font-mono font-bold bg-[#c79d15]/20 text-[#755b00] px-2 py-0.5 rounded-md">{cmd.subsidy}</span>)}
@@ -35,28 +35,28 @@ export default function DispatchBoardPanel({ commands = [], lang = 'vi', onOpenD
 
               <div className="flex items-center justify-between mb-2 bg-white/70 p-2 rounded-lg border border-black/5">
                 <div className="text-center flex-1">
-                  <div className="text-[10px] text-[#6c7a71] mb-0.5">{lang === 'vi' ? 'Nguồn' : 'Source'}</div>
+                  <div className="text-[10px] text-[#6C7A7C] mb-0.5">{lang === 'vi' ? 'Nguồn' : 'Source'}</div>
                   <div className="font-bold text-xs text-[#1b1b1b]">{cmd.sourceName}</div>
-                  <div className="text-[9px] text-[#6c7a71] mt-0.5 font-mono bg-black/5 px-1 py-0.5 rounded inline-block">{cmd.sourceRemainingFleet}</div>
+                  <div className="text-[9px] text-[#6C7A7C] mt-0.5 font-mono bg-black/5 px-1 py-0.5 rounded inline-block">{cmd.sourceRemainingFleet}</div>
                 </div>
-                <div className="px-2 text-[#006c49] font-bold font-mono text-sm">&gt;&gt;&gt;</div>
+                <div className="px-2 text-[#006C7A] font-bold font-mono text-sm">&gt;&gt;&gt;</div>
                 <div className="text-center flex-1">
-                  <div className="text-[10px] text-[#6c7a71] mb-0.5">{lang === 'vi' ? 'Đích' : 'Target'}</div>
-                  <div className="font-bold text-xs text-[#006c49]">{cmd.targetName}</div>
+                  <div className="text-[10px] text-[#6C7A7C] mb-0.5">{lang === 'vi' ? 'Đích' : 'Target'}</div>
+                  <div className="font-bold text-xs text-[#006C7A]">{cmd.targetName}</div>
                 </div>
               </div>
 
               <div className="flex justify-between items-end">
                 <div>
-                  <div className="text-[10px] text-[#6c7a71] mb-1">{lang === 'vi' ? 'Số lượng' : 'Fleet Size'}</div>
-                  <div className="bg-[#006c49]/10 text-[#006c49] border border-[#006c49]/20 text-[10px] px-2 py-0.5 rounded-full font-mono font-bold inline-block">
+                  <div className="text-[10px] text-[#6C7A7C] mb-1">{lang === 'vi' ? 'Số lượng' : 'Fleet Size'}</div>
+                  <div className="bg-[#006C7A]/10 text-[#006C7A] border border-[#006C7A]/20 text-[10px] px-2 py-0.5 rounded-full font-mono font-bold inline-block">
                     {cmd.vehicleCount} {lang === 'vi' ? 'xe' : 'EVs'}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs text-[#6c7a71] font-semibold">ETA: {cmd.eta}</span>
+                  <span className="font-mono text-xs text-[#6C7A7C] font-semibold">ETA: {cmd.eta}</span>
                   <div className="flex items-center gap-1">
-                    <button onClick={() => onToggleCommandStatus(cmd.id)} className="p-1 hover:bg-black/5 rounded text-[#006c49] transition-colors" title={isActive ? 'Tạm dừng' : 'Kích hoạt'}>
+                    <button onClick={() => onToggleCommandStatus(cmd.id)} className="p-1 hover:bg-black/5 rounded text-[#006C7A] transition-colors" title={isActive ? 'Tạm dừng' : 'Kích hoạt'}>
                       {isActive ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                     </button>
                     <button onClick={() => onCancelCommand(cmd.id)} className="p-1 hover:bg-red-50 text-red-600 rounded transition-colors" title="Hủy lệnh"><X className="w-3.5 h-3.5" /></button>

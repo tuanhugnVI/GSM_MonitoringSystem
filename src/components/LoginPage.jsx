@@ -40,7 +40,7 @@ export default function LoginPage() {
     <div className="h-screen w-screen flex items-center justify-center bg-[#f9f9f9] px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="font-headline-md text-3xl font-bold text-[#006c49] tracking-tight">
+          <div className="font-headline-md text-3xl font-bold text-[#006C7A] tracking-tight">
             GSM Command Center
           </div>
           <p className="text-sm text-gray-500 mt-2">
@@ -63,7 +63,7 @@ export default function LoginPage() {
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#006c49] focus:ring-1 focus:ring-[#006c49] transition"
+              className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#006C7A] focus:ring-1 focus:ring-[#006C7A] transition"
               placeholder="dieuphoi@xanhsm.vn"
             />
           </div>
@@ -79,7 +79,7 @@ export default function LoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#006c49] focus:ring-1 focus:ring-[#006c49] transition"
+              className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#006C7A] focus:ring-1 focus:ring-[#006C7A] transition"
               placeholder="••••••••"
             />
           </div>
@@ -94,7 +94,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full flex items-center justify-center gap-2 bg-[#006c49] text-white font-bold text-sm py-2.5 rounded-xl hover:bg-[#005a3d] disabled:opacity-60 disabled:cursor-not-allowed transition"
+            className="w-full flex items-center justify-center gap-2 bg-[#006C7A] text-white font-bold text-sm py-2.5 rounded-xl hover:bg-[#005A66] disabled:opacity-60 disabled:cursor-not-allowed transition"
           >
             {isSubmitting ? (
               <>
