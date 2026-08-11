@@ -1,3 +1,4 @@
+# Data pipeline / ML
 h3
 numpy
 pandas
@@ -5,3 +6,16 @@ scipy
 scikit-learn
 matplotlib
 pyarrow
+
+# Backend API
+fastapi
+uvicorn
+python-dotenv
+pydantic
+
+# AI Agent
+groq
+ortools
+
+# Test scripts
+requests

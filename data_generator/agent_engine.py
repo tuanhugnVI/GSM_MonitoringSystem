@@ -1,24 +1,36 @@
 import os
 import json
-from google import genai
-from google.genai import types
+from groq import Groq
 from pydantic import BaseModel, Field
-from typing import List, Dict, Any
+from typing import List
 from agent_tools import solve_routing_ortools
+
+# Model chạy cả pha Reasoning (ReAct) lẫn pha Synthesis.
+# Đổi bằng biến GROQ_MODEL trong .env, không cần sửa code.
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
+
+# Đơn giá dùng chung cho mọi phép tính tài chính.
+COST_PER_KM_VND = 15000       # chi phí xe chạy rỗng
+REVENUE_PER_RIDE_VND = 80000  # doanh thu trung bình mỗi cuốc hoàn thành
+
 
 # Define the structured output using Pydantic for the Final Synthesis Step
 class ProposalMetrics(BaseModel):
-    irr_improvement: str = Field(description="Tỷ suất hoàn vốn kỳ vọng (e.g. '+3.6%')")
-    eta_before: str = Field(description="ETA trước khi điều phối (e.g. '5.2p')")
-    eta_after: str = Field(description="ETA sau khi điều phối (e.g. '3.8p')")
-    cost_vnd: int = Field(description="Chi phí ước tính (VNĐ)")
+    # KHÔNG đặt số cụ thể làm ví dụ trong description: model yếu (llama-3.3-70b)
+    # có xu hướng chép thẳng số mẫu vào kết quả thay vì lấy số thật từ tool.
+    irr_improvement: str = Field(description="Tỷ suất hoàn vốn kỳ vọng, định dạng dấu cộng/trừ kèm phần trăm một chữ số thập phân.")
+    eta_before: str = Field(description="ETA trước khi điều phối, định dạng số phút kèm hậu tố 'p'.")
+    eta_after: str = Field(description="ETA sau khi điều phối, định dạng số phút kèm hậu tố 'p'.")
+    cost_vnd: int = Field(description="Chi phí ước tính (VNĐ), lấy đúng từ kết quả tool.")
 
 class Proposal(BaseModel):
-    id: str = Field(description="ID đề xuất (e.g. 'PROP-102')")
+    id: str = Field(description="ID đề xuất, định dạng PROP- kèm 3 chữ số.")
     type: str = Field(description="'rebalance' hoặc 'surge_pricing'")
     title: str = Field(description="Tiêu đề ngắn gọn")
-    source_zone: str = Field(description="ID của zone xuất phát (nếu có)")
-    target_zone: str = Field(description="ID của zone đích (nếu có)")
+    # UI in thẳng 2 trường này ra màn hình nên phải là tên tiếng Việt có dấu,
+    # không phải mã hex H3.
+    source_zone: str = Field(description="Tên khu vực xuất phát, ví dụ 'Tây Hồ'. Tuyệt đối không dùng mã hex H3.")
+    target_zone: str = Field(description="Tên khu vực đích, ví dụ 'Cầu Giấy'. Tuyệt đối không dùng mã hex H3.")
     quantity: float = Field(description="Số lượng xe (nếu rebalance) hoặc hệ số giá (nếu surge)")
     metrics: ProposalMetrics
     reasoning: List[str] = Field(description="3 gạch đầu dòng giải thích logic quyết định dựa trên tài chính và OR-Tools.")
@@ -27,65 +39,151 @@ class Proposal(BaseModel):
 class AgentResponse(BaseModel):
     proposals: List[Proposal]
 
+
+# Khai báo tool theo chuẩn OpenAI mà Groq dùng.
+TOOL_SCHEMAS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "get_surplus_zones",
+            "description": "Liệt kê các khu vực lân cận đang dư xe rảnh có thể điều động.",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "calculate_routing_roi",
+            "description": (
+                "Tính phương án điều xe tối ưu bằng Google OR-Tools (Min-Cost Flow). "
+                "Trả về các tuyến đường, tổng chi phí, doanh thu và ROI."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "required_cars": {
+                        "type": "integer",
+                        "description": "Số xe cần điều động tới khu vực thiếu hụt.",
+                    }
+                },
+                "required": ["required_cars"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "calculate_surge_roi",
+            "description": (
+                "Tính doanh thu, chi phí và ROI nếu áp dụng Surge Pricing "
+                "thay vì điều chuyển xe."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "surge_multiplier": {
+                        "type": "number",
+                        "description": "Hệ số nhân giá, ví dụ 1.5.",
+                    }
+                },
+                "required": ["surge_multiplier"],
+            },
+        },
+    },
+]
+
+
+def _build_fallback_proposal(anomaly_context, deficit_zone, surplus_zones, note):
+    """Dựng đề xuất bằng OR-Tools thuần khi không gọi được LLM.
+
+    Nhờ hàm này mà hệ thống không bao giờ sập: mất LLM thì vẫn còn phần
+    toán tối ưu. Gom về một chỗ để hai nhánh fallback không trôi lệch nhau.
+    """
+    routing = solve_routing_ortools(surplus_zones, deficit_zone, 10)
+    has_routes = routing.get("status") == "success" and len(routing.get("routes", [])) > 0
+
+    total_cost = (
+        sum(r["quantity"] * r["distance_km"] * COST_PER_KM_VND for r in routing["routes"])
+        if has_routes
+        else 0
+    )
+    total_rev = routing.get("total_cars_moved", 10) * REVENUE_PER_RIDE_VND
+    irr = ((total_rev - total_cost) / total_cost * 100) if total_cost > 0 else 0
+
+    return {
+        "proposals": [
+            {
+                "id": "PROP-999",
+                "type": "rebalance",
+                "title": f"Điều xe khẩn cấp đến {deficit_zone['name']} (Fallback)",
+                "source_zone": routing["routes"][0]["source_name"] if has_routes else "Không tìm được vùng dư",
+                "target_zone": deficit_zone["name"],
+                "quantity": routing.get("total_cars_moved", 10),
+                "metrics": {
+                    "irr_improvement": f"+{irr:.1f}%",
+                    "eta_before": "8.5p",
+                    "eta_after": "4.2p",
+                    "cost_vnd": int(total_cost),
+                },
+                "reasoning": [
+                    f"[Fallback Mode] Phát hiện {anomaly_context.get('type', 'bất thường')} tại {deficit_zone['name']}.",
+                    note,
+                    f"Phương án dưới đây do OR-Tools tính, ROI ước tính {irr:+.1f}%.",
+                ],
+                "confidence_score": 0.85,
+            }
+        ]
+    }
+
+
 def run_agent(anomaly_context, surrounding_zones):
-    api_key = os.environ.get("GEMINI_API_KEY")
-    
+    api_key = os.environ.get("GROQ_API_KEY")
+
     # Find the epicenter zone from surrounding_zones to get lat/lng
     epicenter_zone = next((z for z in surrounding_zones if z["id"] == anomaly_context["hex_id"]), None)
-    
+
+    metrics = anomaly_context.get("metrics", {})
     deficit_zone = {
         "id": anomaly_context["hex_id"],
         "name": anomaly_context.get("zone_name", epicenter_zone["name"] if epicenter_zone else "Unknown"),
         "lat": anomaly_context.get("lat", epicenter_zone["lat"] if epicenter_zone else 21.028511),
         "lng": anomaly_context.get("lng", epicenter_zone["lng"] if epicenter_zone else 105.804817),
-        "deficit": max(0, anomaly_context["metrics"]["requests"] - anomaly_context["metrics"]["idle"])
+        "deficit": max(0, metrics.get("requests", 0) - metrics.get("idle", 0)),
     }
-    
+
     surplus_zones = []
     for z in surrounding_zones:
-        if z["idle"] > (z["requests"] / 2):
+        # Zone sự cố không thể tự điều xe cho chính nó; để lọt vào đây sẽ làm
+        # solve_routing_ortools ghi đè node của nó và hỏng bài toán luồng.
+        if z["id"] == deficit_zone["id"]:
+            continue
+        # Frontend (dataSimulator) gửi zone dưới dạng demandIndex/activeFleet,
+        # còn các script test gửi requests/idle. Chấp nhận cả hai.
+        idle = z.get("idle", z.get("activeFleet", 0))
+        requests_count = z.get("requests", z.get("demandIndex", 0))
+        if idle > (requests_count / 2):
             surplus_zones.append({
                 "id": z["id"],
                 "name": z["name"],
                 "lat": z["lat"],
                 "lng": z["lng"],
-                "surplus": int(z["idle"] - (z["requests"] / 2))
+                "surplus": int(idle - (requests_count / 2)),
             })
 
     if not api_key:
-        print("Missing GEMINI_API_KEY, using mock LLM response...")
-        # Fallback math
-        routing = solve_routing_ortools(surplus_zones, deficit_zone, 10)
-        total_cost = sum(r["quantity"] * r["distance_km"] * 15000 for r in routing.get("routes", [])) if routing.get("status") == "success" else 0
-        total_rev = routing.get("total_cars_moved", 10) * 80000
-        irr = ((total_rev - total_cost) / total_cost * 100) if total_cost > 0 else 0
-        return {
-            "proposals": [
-                {
-                    "id": "PROP-999",
-                    "type": "rebalance",
-                    "title": f"Điều xe khẩn cấp đến {deficit_zone['name']}",
-                    "source_zone": routing["routes"][0]["source_id"] if routing.get("status") == "success" else "unknown",
-                    "target_zone": deficit_zone['id'],
-                    "quantity": routing.get("total_cars_moved", 10),
-                    "metrics": {
-                        "irr_improvement": f"+{irr:.1f}%",
-                        "eta_before": "8.5p",
-                        "eta_after": "4.2p",
-                        "cost_vnd": int(total_cost)
-                    },
-                    "reasoning": [
-                        f"[Mock] Phát hiện {anomaly_context['type']} tại {deficit_zone['name']}.",
-                        f"[Mock] Chi phí dự kiến {int(total_cost):,} VNĐ.",
-                        f"[Mock] ROI ước tính {irr:+.1f}%."
-                    ],
-                    "confidence_score": 0.85
-                }
-            ]
-        }
-        
-    client = genai.Client(api_key=api_key)
-    
+        print("Missing GROQ_API_KEY, using OR-Tools fallback...")
+        return _build_fallback_proposal(
+            anomaly_context, deficit_zone, surplus_zones,
+            "Chưa cấu hình GROQ_API_KEY nên bỏ qua bước suy luận LLM.",
+        )
+
+    client = Groq(api_key=api_key)
+
+    # Giữ lại kết quả OR-Tools của lần tính cuối để ghi đè số liệu tài chính
+    # sau khi LLM tổng hợp. Spec §3.3: không để LLM tự bịa con số.
+    last_routing = {}
+    last_surge = {}
+
     # 1. Define Tools
     def get_surplus_zones() -> str:
         """Returns a string listing the nearby zones that have idle cars available for rebalancing."""
@@ -99,166 +197,238 @@ def run_agent(anomaly_context, surrounding_zones):
         routing_result = solve_routing_ortools(surplus_zones, deficit_zone, required_cars)
         if routing_result["status"] != "success":
             return "OR-Tools failed to find a valid routing plan (possibly not enough surplus)."
-            
+
         total_cost_vnd = 0
         for route in routing_result["routes"]:
-            total_cost_vnd += route["quantity"] * route["distance_km"] * 15000 # 15k VND per km empty run
-            
+            total_cost_vnd += route["quantity"] * route["distance_km"] * COST_PER_KM_VND
+
         total_moved = routing_result["total_cars_moved"]
-        total_revenue_vnd = total_moved * 80000 # Average 80k per fulfilled request
-        
+        total_revenue_vnd = total_moved * REVENUE_PER_RIDE_VND
+
         profit = total_revenue_vnd - total_cost_vnd
         irr_percentage = (profit / total_cost_vnd * 100) if total_cost_vnd > 0 else 0
-        
+
+        last_routing.update({
+            "cost_vnd": int(total_cost_vnd),
+            "roi_percentage": round(irr_percentage, 1),
+            "cars_moved": total_moved,
+            # Min-Cost Flow có thể gom xe từ nhiều vùng dư cùng lúc; ghi đủ tên
+            # để con số tổng trên UI không bị quy sai về một khu vực.
+            "source_name": " + ".join(r["source_name"] for r in routing_result["routes"]),
+            # Thời điểm chiếc xe cứu viện ĐẦU TIÊN có mặt. Lấy max sẽ thành thời
+            # gian chờ chiếc cuối cùng, khiến ETA "sau" tệ hơn ETA "trước".
+            "eta_mins": min(r["eta_mins"] for r in routing_result["routes"]),
+        })
+
         return json.dumps({
             "routes": routing_result["routes"],
             "financials": {
                 "total_cost_vnd": int(total_cost_vnd),
                 "total_revenue_vnd": int(total_revenue_vnd),
                 "expected_profit_vnd": int(profit),
-                "roi_percentage": round(irr_percentage, 1)
-            }
-        })
-        
+                "roi_percentage": round(irr_percentage, 1),
+            },
+        }, ensure_ascii=False)
+
     def calculate_surge_roi(surge_multiplier: float) -> str:
         """Calculates expected revenue, cost, and ROI if applying a Surge Pricing multiplier instead of rebalancing."""
         # Surge pricing kills demand but increases revenue per ride. No empty miles cost.
-        current_requests = anomaly_context["metrics"]["requests"]
-        current_idle = anomaly_context["metrics"]["idle"]
-        
+        current_requests = metrics.get("requests", 0)
+        current_idle = metrics.get("idle", 0)
+
         # Simple elasticity model: demand drops by 20% for every 0.5x surge above 1.0
         elasticity_drop = ((surge_multiplier - 1.0) / 0.5) * 0.20
         retained_demand = max(0, int(current_requests * (1 - elasticity_drop)))
-        
+
         fulfilled_rides = min(retained_demand, current_idle)
-        revenue = fulfilled_rides * (80000 * surge_multiplier)
-        cost = 0 # No dispatch cost
-        roi = ((revenue - (fulfilled_rides * 80000)) / (fulfilled_rides * 80000) * 100) if fulfilled_rides > 0 else 0
-        
+        revenue = fulfilled_rides * (REVENUE_PER_RIDE_VND * surge_multiplier)
+        base_revenue = fulfilled_rides * REVENUE_PER_RIDE_VND
+        roi = ((revenue - base_revenue) / base_revenue * 100) if fulfilled_rides > 0 else 0
+
+        last_surge.update({
+            "multiplier": surge_multiplier,
+            "roi_percentage": round(roi, 1),
+        })
+
         return json.dumps({
             "surge_applied": surge_multiplier,
             "retained_demand": retained_demand,
             "fulfilled_rides": fulfilled_rides,
             "financials": {
-                "total_cost_vnd": cost,
+                "total_cost_vnd": 0,
                 "total_revenue_vnd": int(revenue),
-                "roi_percentage": round(roi, 1)
-            }
-        })
+                "roi_percentage": round(roi, 1),
+            },
+        }, ensure_ascii=False)
+
+    def dispatch_tool(name, args):
+        if name == "get_surplus_zones":
+            return get_surplus_zones()
+        if name == "calculate_routing_roi":
+            return calculate_routing_roi(int(args.get("required_cars", 10)))
+        if name == "calculate_surge_roi":
+            return calculate_surge_roi(float(args.get("surge_multiplier", 1.5)))
+        return "Unknown function"
 
     # 2. ReAct Chat Session (Reasoning Phase)
     system_prompt = """Bạn là AI Dispatcher. Khi nhận Báo cáo Bất thường, hãy Lập Kế Hoạch (Plan) và sử dụng các Công cụ (Tools) để Nghiên cứu (Research).
 Sau khi tính toán xong, nếu thấy ROI > 0 thì đề xuất Rebalance. Nếu Rebalance quá đắt hoặc bất khả thi, hãy thử tính toán Surge Pricing.
 Khi đã chốt phương án, hãy kết thúc bằng cụm từ: "FINAL_PLAN_READY"
 """
-    
+
+    user_prompt = f"""
+[ANOMALY DETECTED]
+Tầng: {anomaly_context.get('layer', 'N/A')} - {anomaly_context.get('type', 'N/A')}
+Khu vực: {deficit_zone['name']} (Nhu cầu: {metrics.get('requests', 0)}, Xe rảnh: {metrics.get('idle', 0)})
+Thiếu hụt: {deficit_zone['deficit']} xe.
+"""
+
     try:
-        chat = client.chats.create(
-            model="gemini-2.0-flash",
-            config=types.GenerateContentConfig(
-                system_instruction=system_prompt,
-                tools=[get_surplus_zones, calculate_routing_roi, calculate_surge_roi],
-                temperature=0.2
-            )
-        )
-        
-        user_prompt = f"""
-    [ANOMALY DETECTED]
-    Tầng: {anomaly_context['layer']} - {anomaly_context['type']}
-    Khu vực: {deficit_zone['name']} (Nhu cầu: {anomaly_context['metrics']['requests']}, Xe rảnh: {anomaly_context['metrics']['idle']})
-    Thiếu hụt: {deficit_zone['deficit']} xe.
-    """
-    
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
+
         print("Agent is thinking (Multi-step Reasoning)...")
         max_steps = 4
         chat_history_summary = ""
-        
-        response = chat.send_message(user_prompt)
+
         for step in range(max_steps):
-            print(f"Step {step+1}: LLM response text:", response.text)
-            chat_history_summary += f"LLM: {response.text}\n"
-            
-            if response.text and "FINAL_PLAN_READY" in response.text:
+            response = client.chat.completions.create(
+                model=GROQ_MODEL,
+                messages=messages,
+                tools=TOOL_SCHEMAS,
+                tool_choice="auto",
+                temperature=0.2,
+            )
+            msg = response.choices[0].message
+            print(f"Step {step+1}: LLM response text:", msg.content)
+            if msg.content:
+                chat_history_summary += f"LLM: {msg.content}\n"
+
+            assistant_turn = {"role": "assistant", "content": msg.content or ""}
+            if msg.tool_calls:
+                assistant_turn["tool_calls"] = [
+                    {
+                        "id": tc.id,
+                        "type": "function",
+                        "function": {"name": tc.function.name, "arguments": tc.function.arguments},
+                    }
+                    for tc in msg.tool_calls
+                ]
+            messages.append(assistant_turn)
+
+            if msg.content and "FINAL_PLAN_READY" in msg.content:
                 print("Agent reached a conclusion.")
                 break
-                
-            if response.function_calls:
-                function_responses = []
-                for call in response.function_calls:
-                    print(f"-> Agent called Tool: {call.name}({call.args})")
-                    
-                    result = ""
-                    if call.name == "get_surplus_zones":
-                        result = get_surplus_zones()
-                    elif call.name == "calculate_routing_roi":
-                        result = calculate_routing_roi(int(call.args.get("required_cars", 10)))
-                    elif call.name == "calculate_surge_roi":
-                        result = calculate_surge_roi(float(call.args.get("surge_multiplier", 1.5)))
-                    else:
-                        result = "Unknown function"
-                        
-                    print(f"<- Tool Result: {result}")
-                    function_responses.append(
-                        types.Part.from_function_response(
-                            name=call.name,
-                            response={"result": result}
-                        )
-                    )
-                
-                response = chat.send_message(function_responses)
-            else:
+
+            if not msg.tool_calls:
                 break
+
+            for tc in msg.tool_calls:
+                args = json.loads(tc.function.arguments or "{}")
+                print(f"-> Agent called Tool: {tc.function.name}({args})")
+                result = dispatch_tool(tc.function.name, args)
+                print(f"<- Tool Result: {result}")
+                chat_history_summary += f"TOOL {tc.function.name} -> {result}\n"
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tc.id,
+                    "name": tc.function.name,
+                    "content": result,
+                })
 
         # 3. Final Synthesis Phase (Structured Output)
         print("Agent is synthesizing Final Structured Proposal...")
+        # Mẫu JSON viết tay thay cho AgentResponse.model_json_schema(): ngắn hơn
+        # ~500 token mỗi lượt (quan trọng vì Groq free tier tính theo token/ngày)
+        # và model yếu bám mẫu cụ thể tốt hơn bám JSON Schema.
+        schema_hint = """{
+  "proposals": [{
+    "id": "<chuỗi dạng PROP- kèm 3 chữ số>",
+    "type": "<rebalance hoặc surge_pricing>",
+    "title": "<tiêu đề ngắn, tiếng Việt>",
+    "source_zone": "<tên khu vực xuất phát, không dùng mã hex>",
+    "target_zone": "<tên khu vực đích, không dùng mã hex>",
+    "quantity": <số xe nếu rebalance, hệ số giá nếu surge_pricing>,
+    "metrics": {
+      "irr_improvement": "<ví dụ dạng dấu cộng kèm phần trăm>",
+      "eta_before": "<số phút kèm chữ p>",
+      "eta_after": "<số phút kèm chữ p>",
+      "cost_vnd": <số nguyên VNĐ>
+    },
+    "reasoning": ["<gạch đầu dòng 1>", "<gạch đầu dòng 2>", "<gạch đầu dòng 3>"],
+    "confidence_score": <số thực từ 0.0 đến 1.0>
+  }]
+}"""
         synthesis_prompt = f"""
-        Dựa trên quá trình suy luận và tính toán sau:
-        {chat_history_summary}
-        
-        Hãy tổng hợp lại thành 1 Đề xuất (Proposal) xuất sắc nhất, tuân thủ nghiêm ngặt định dạng JSON.
-        """
-        
-        final_response = client.models.generate_content(
-            model='gemini-2.0-flash',
-            contents=synthesis_prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=AgentResponse,
-                temperature=0.1,
-            ),
+Dựa trên quá trình suy luận và tính toán sau:
+{chat_history_summary}
+
+Hãy tổng hợp lại thành ĐÚNG MỘT Đề xuất (Proposal) xuất sắc nhất.
+Mảng "proposals" phải chứa đúng 1 phần tử, không được nhiều hơn.
+
+Chỉ trả về JSON hợp lệ, không kèm giải thích, theo đúng khuôn sau
+(thay phần trong dấu ngoặc nhọn bằng giá trị thật, giữ nguyên tên khoá):
+{schema_hint}
+
+QUY TẮC BẮT BUỘC:
+- Mọi con số phải lấy ĐÚNG từ kết quả TOOL ở trên. Tuyệt đối không tự bịa,
+  không làm tròn khác đi, không dùng số minh hoạ trong phần mô tả schema.
+- Toàn bộ nội dung chữ (title, reasoning) viết bằng tiếng Việt có dấu.
+- reasoning gồm đúng 3 gạch đầu dòng, nói về tài chính và kết quả OR-Tools.
+"""
+
+        final_response = client.chat.completions.create(
+            model=GROQ_MODEL,
+            messages=[
+                {"role": "system", "content": "Bạn là bộ tổng hợp JSON. Chỉ xuất ra JSON hợp lệ."},
+                {"role": "user", "content": synthesis_prompt},
+            ],
+            response_format={"type": "json_object"},
+            temperature=0.1,
         )
-        return json.loads(final_response.text)
-        
+        raw = final_response.choices[0].message.content
+        # Validate qua Pydantic để lỗi schema lộ ra ngay tại đây và rơi vào
+        # fallback, thay vì đẩy JSON méo sang frontend.
+        result = AgentResponse.model_validate_json(raw).model_dump()
+
+        # LLM thỉnh thoảng trả nhiều hơn 1 đề xuất dù prompt đã yêu cầu đúng 1;
+        # UI mỗi sự cố chỉ hiển thị 1 thẻ nên cắt phần thừa cho chắc chắn.
+        result["proposals"] = result["proposals"][:1]
+
+        # Ghi đè số liệu tài chính bằng kết quả tool. Model yếu hay chép nhầm
+        # số, mà đây là con số đưa lên màn hình cho người duyệt lệnh.
+        if result["proposals"]:
+            p = result["proposals"][0]
+            # eta_before là thời gian chờ thực đo lúc phát hiện bất thường,
+            # đúng cho mọi loại phương án.
+            ttm = metrics.get("time_to_match_mins")
+            if ttm:
+                p["metrics"]["eta_before"] = f"{ttm:.1f}p"
+            if p["type"] == "surge_pricing" and last_surge:
+                # Surge không điều xe: không có chi phí xe chạy rỗng, và
+                # quantity mang nghĩa hệ số giá chứ không phải số xe.
+                p["metrics"]["cost_vnd"] = 0
+                p["metrics"]["irr_improvement"] = f"{last_surge['roi_percentage']:+.1f}%"
+                p["quantity"] = last_surge["multiplier"]
+                p["source_zone"] = deficit_zone["name"]
+                p["target_zone"] = deficit_zone["name"]
+            elif last_routing:
+                p["metrics"]["cost_vnd"] = last_routing["cost_vnd"]
+                p["metrics"]["irr_improvement"] = f"{last_routing['roi_percentage']:+.1f}%"
+                # eta_after: thời điểm xe cứu viện đầu tiên có mặt, do OR-Tools tính.
+                p["metrics"]["eta_after"] = f"{last_routing['eta_mins']:.1f}p"
+                p["quantity"] = last_routing["cars_moved"]
+                p["source_zone"] = last_routing["source_name"]
+                p["target_zone"] = deficit_zone["name"]
+
+        return result
+
     except Exception as e:
         print(f"Agent API Error (Quota/Auth/Internal): {e}")
-        print("Falling back to mock LLM response to ensure system stability...")
-        
-        # Fallback math (duplicate for safety)
-        routing = solve_routing_ortools(surplus_zones, deficit_zone, 10)
-        total_cost = sum(r["quantity"] * r["distance_km"] * 15000 for r in routing.get("routes", [])) if routing.get("status") == "success" else 0
-        total_rev = routing.get("total_cars_moved", 10) * 80000
-        irr = ((total_rev - total_cost) / total_cost * 100) if total_cost > 0 else 0
-        return {
-            "proposals": [
-                {
-                    "id": "PROP-999",
-                    "type": "rebalance",
-                    "title": f"Điều xe khẩn cấp đến {deficit_zone['name']} (Fallback)",
-                    "source_zone": routing["routes"][0]["source_id"] if routing.get("status") == "success" else "unknown",
-                    "target_zone": deficit_zone['id'],
-                    "quantity": routing.get("total_cars_moved", 10),
-                    "metrics": {
-                        "irr_improvement": f"+{irr:.1f}%",
-                        "eta_before": "8.5p",
-                        "eta_after": "4.2p",
-                        "cost_vnd": int(total_cost)
-                    },
-                    "reasoning": [
-                        f"[Fallback Mode] Phát hiện {anomaly_context['type']} tại {deficit_zone['name']}.",
-                        f"Hệ thống API vượt quá hạn ngạch (Quota). Đang sử dụng phương án mặc định.",
-                        f"ROI tính toán: {irr:+.1f}%. Hệ thống cần nâng cấp gói cước API."
-                    ],
-                    "confidence_score": 0.85
-                }
-            ]
-        }
+        print("Falling back to OR-Tools proposal to ensure system stability...")
+        return _build_fallback_proposal(
+            anomaly_context, deficit_zone, surplus_zones,
+            f"Không gọi được Groq API ({type(e).__name__}). Đang dùng phương án dự phòng.",
+        )

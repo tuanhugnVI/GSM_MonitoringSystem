@@ -36,9 +36,10 @@ def solve_routing_ortools(surplus_zones, deficit_zone, required_cars):
     smcf.set_node_supply(target_idx, -actual_demand)
     idx += 1
     
-    # Add dummy node to absorb unused surplus
+    # Add dummy node to absorb unused surplus (negative supply = demand, so all
+    # node supplies sum to zero and the flow problem stays feasible)
     dummy_idx = idx
-    smcf.set_node_supply(dummy_idx, total_surplus - actual_demand)
+    smcf.set_node_supply(dummy_idx, -(total_surplus - actual_demand))
     
     # Add arcs (edges)
     for z in surplus_zones:

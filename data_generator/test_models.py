@@ -1,23 +1,35 @@
+"""Kiểm tra model Groq nào còn gọi được và còn hạn mức token trong ngày.
+
+Free tier của Groq giới hạn theo token/ngày và tính RIÊNG cho từng model, nên
+khi Agent bắt đầu rơi vào Fallback Mode giữa buổi demo, chạy script này để tìm
+model còn quota rồi đặt lại biến GROQ_MODEL trong .env.
+
+    python test_models.py
+"""
 import os
 from dotenv import load_dotenv
 load_dotenv("../.env")
 
-from google import genai
+from groq import Groq
 
-client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
+client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
 models_to_try = [
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-1.5-flash",
-    "gemini-1.5-flash-latest",
-    "gemini-1.5-pro",
-    "gemini-pro"
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "llama-3.3-70b-versatile",
+    "llama-3.1-8b-instant",
 ]
 
 for m in models_to_try:
     try:
-        res = client.models.generate_content(model=m, contents="hi")
-        print(f"SUCCESS with {m}")
+        client.chat.completions.create(
+            model=m,
+            messages=[{"role": "user", "content": "ping"}],
+            max_tokens=5,
+        )
+        print(f"CÒN QUOTA   {m}")
     except Exception as e:
-        print(f"FAILED {m}: {str(e)[:100]}")
+        msg = str(e).replace("\n", " ")
+        label = "HẾT QUOTA  " if "rate_limit" in msg or "429" in msg else "LỖI        "
+        print(f"{label} {m}: {msg[:120]}")
