@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { initialZones, initialCommands, initialProposals, initialAlerts, initialAnalytics } from './data/mockData';
 import { dataSimulator } from './services/dataSimulator';
+import { supabase } from './services/supabaseClient';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import MapArea from './components/MapArea';
@@ -70,6 +71,46 @@ export default function App() {
 
   // AI Agent Integration Loop
   useEffect(() => {
+    const loadProposals = async () => {
+      const { data, error } = await supabase.from('agent_proposals').select('*').order('created_at', { ascending: false });
+      if (data) {
+        setProposals(data.map(p => ({
+          id: p.proposal_id,
+          status: p.status,
+          title: p.title,
+          titleEn: p.title_en,
+          sourceZone: p.source_zone,
+          targetZone: p.target_zone,
+          vehicleCount: p.quantity,
+          ffrGain: p.metrics.irr_improvement,
+          etaReduction: p.metrics.eta_after ? `${p.metrics.eta_before} -> ${p.metrics.eta_after}` : 'N/A',
+          reasoning: p.reasoning,
+          reasoningEn: p.reasoning_en,
+          metrics: p.metrics
+        })));
+      }
+    };
+    
+    const loadHistory = async () => {
+      const { data, error } = await supabase.from('dispatch_history').select('*').order('executed_at', { ascending: false });
+      if (data) {
+        setCommands(data.map(d => ({
+           id: d.proposal_id,
+           sourceName: d.source_zone,
+           targetName: d.target_zone,
+           vehicleCount: d.quantity,
+           status: d.status,
+           eta: 'API Realtime',
+           createdTime: new Date(d.executed_at).toLocaleTimeString()
+        })));
+      }
+    };
+    
+    loadProposals();
+    loadHistory();
+  }, []);
+
+  useEffect(() => {
     if (isSimPaused && activeAnomalies.length > 0) {
       const currentHour = activeAnomalies[0].hour;
       if (currentHour !== agentProcessedHour) {
@@ -94,7 +135,7 @@ export default function App() {
           setIsAgentThinking(false);
           if (data && data.proposals) {
             const mappedProposals = data.proposals.map(p => ({
-              id: p.id,
+              id: p.id + '-' + Math.floor(Math.random() * 1000), // Đảm bảo Unique ID
               status: 'pending',
               title: p.title,
               titleEn: p.title,
@@ -104,10 +145,31 @@ export default function App() {
               ffrGain: p.metrics.irr_improvement,
               etaReduction: `${p.metrics.eta_before} -> ${p.metrics.eta_after}`,
               reasoning: p.reasoning,
-              reasoningEn: p.reasoning
+              reasoningEn: p.reasoning,
+              metrics: p.metrics
             }));
-            // Prepend new proposals
+            
+            // Thêm vào State nội bộ trước để hiển thị siêu tốc
             setProposals(prev => [...mappedProposals, ...prev]);
+            
+            // Bắn vào Supabase chạy ngầm
+            mappedProposals.forEach(async (mp) => {
+               await supabase.from('agent_proposals').insert({
+                 proposal_id: mp.id,
+                 title: mp.title,
+                 title_en: mp.titleEn,
+                 type: 'rebalance',
+                 source_zone: mp.sourceZone,
+                 target_zone: mp.targetZone,
+                 quantity: mp.vehicleCount,
+                 status: 'pending',
+                 metrics: mp.metrics,
+                 reasoning: mp.reasoning,
+                 reasoning_en: mp.reasoningEn,
+                 confidence_score: 0.85
+               });
+            });
+
             showToast(lang === 'vi' ? "🤖 AI Agent đã có Đề xuất mới!" : "🤖 AI Agent generated new proposals!");
             
             // Switch to Proposals View to show the user
@@ -247,7 +309,43 @@ export default function App() {
 
       {currentView === 'proposals' && (
         <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
-          <ProposalsView proposals={proposals} onApprove={id => { setProposals(prev => prev.map(p => p.id === id ? { ...p, status: 'approved' } : p)); showToast(lang === 'vi' ? `Đã duyệt ${id}` : `Approved ${id}`); }} onReject={id => { setProposals(prev => prev.map(p => p.id === id ? { ...p, status: 'rejected' } : p)); }} lang={lang} />
+          <ProposalsView 
+            proposals={proposals} 
+            onApprove={async (id) => { 
+              setProposals(prev => prev.map(p => p.id === id ? { ...p, status: 'approved' } : p)); 
+              showToast(lang === 'vi' ? `Đã duyệt Đề xuất ${id}` : `Approved ${id}`);
+              
+              const prop = proposals.find(p => p.id === id);
+              if (prop) {
+                await supabase.from('agent_proposals').update({ status: 'approved' }).eq('proposal_id', id);
+                await supabase.from('dispatch_history').insert({
+                  proposal_id: id,
+                  title: prop.title,
+                  source_zone: prop.sourceZone,
+                  target_zone: prop.targetZone,
+                  quantity: prop.vehicleCount,
+                  status: 'executed',
+                  approved_by: 'admin'
+                });
+                
+                // Add to local state for instant UI update
+                setCommands(prev => [{
+                  id: id,
+                  sourceName: prop.sourceZone,
+                  targetName: prop.targetZone,
+                  vehicleCount: prop.vehicleCount,
+                  status: 'executed',
+                  eta: prop.etaReduction,
+                  createdTime: new Date().toLocaleTimeString()
+                }, ...prev]);
+              }
+            }} 
+            onReject={async (id) => { 
+              setProposals(prev => prev.map(p => p.id === id ? { ...p, status: 'rejected' } : p)); 
+              await supabase.from('agent_proposals').update({ status: 'rejected' }).eq('proposal_id', id);
+            }} 
+            lang={lang} 
+          />
         </div>
       )}
 
