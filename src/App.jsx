@@ -18,7 +18,7 @@ import HistoryView from './components/HistoryView';
 import ZoneManagementView from './components/ZoneManagementView';
 import { CheckCircle2 } from 'lucide-react';
 
-export default function App() {
+export default function App({ user, onSignOut }) {
   const [currentView, setCurrentView] = useState('dashboard');
   const [lang, setLang] = useState('vi');
 
@@ -258,7 +258,7 @@ export default function App() {
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#f9f9f9] text-[#1b1b1b] font-sans relative">
-      <Header currentView={currentView} onNavigate={setCurrentView} lang={lang} onToggleLang={toggleLanguage} searchTerm={searchTerm} onSearchChange={setSearchTerm} alerts={alerts} onOpenAlerts={() => setIsAlertsOpen(true)} />
+      <Header currentView={currentView} onNavigate={setCurrentView} lang={lang} onToggleLang={toggleLanguage} searchTerm={searchTerm} onSearchChange={setSearchTerm} alerts={alerts} onOpenAlerts={() => setIsAlertsOpen(true)} user={user} onSignOut={onSignOut} />
       <Sidebar 
         currentView={currentView} 
         onNavigate={setCurrentView} 

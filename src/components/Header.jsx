@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Bell, Cloud, Globe } from 'lucide-react';
+import { Search, Bell, Cloud, Globe, LogOut } from 'lucide-react';
 
 export default function Header({
   currentView,
@@ -9,7 +9,9 @@ export default function Header({
   searchTerm,
   onSearchChange,
   alerts = [],
-  onOpenAlerts
+  onOpenAlerts,
+  user,
+  onSignOut
 }) {
   const unreadAlertsCount = alerts.filter(a => !a.read).length;
 
@@ -107,14 +109,21 @@ export default function Header({
           <Cloud className="w-5 h-5 text-[#10b981]" />
         </div>
 
-        {/* Profile Avatar */}
-        <div className="w-8 h-8 rounded-full overflow-hidden border border-[#bbcabf] ml-1 shadow-sm cursor-pointer hover:ring-2 hover:ring-[#26fedc] transition-all">
-          <img
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAj7w86mXGznW4VoIWxYZhcIqKJTEHmzqE9EgfqSCO4n9EzhfFuwt6ULsi0WoEYWMAss6Tb4eVyixwSSEQOdJZPIhWQwsRE8urDpVjqeVgbc21tt_zMv3KqIn2eOy4Dbz7pqmd-eGe-MtIpjBfSGAdKQWw-6ud-pJUr9Bcbm3fmckzLbJ3yKQt08L-TqKDfnJjo-bNz7ULAQxTqQZ72SpsfoNm14jHZPoanXo_xgl0FoQSAmIq9TII9"
-            alt="Operator Profile"
-            className="w-full h-full object-cover"
-          />
+        {/* Điều phối viên đang đăng nhập */}
+        <div
+          className="w-8 h-8 rounded-full ml-1 shadow-sm bg-[#006c49] text-white flex items-center justify-center text-xs font-bold uppercase select-none"
+          title={user?.email || 'Điều phối viên'}
+        >
+          {(user?.email || '?').charAt(0)}
         </div>
+
+        <button
+          onClick={onSignOut}
+          title={lang === 'vi' ? 'Đăng xuất' : 'Sign out'}
+          className="p-2 text-[#3c4a42] hover:bg-black/5 hover:text-[#ba1a1a] rounded-full transition-all active:scale-90"
+        >
+          <LogOut className="w-5 h-5" />
+        </button>
       </div>
     </header>
   );
