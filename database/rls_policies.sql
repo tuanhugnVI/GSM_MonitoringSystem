@@ -12,12 +12,23 @@
 -- toàn quyền, chưa đăng nhập thì không thấy gì.
 -- =============================================================================
 
--- Bước 1: Xem các policy đang tồn tại. Chạy riêng câu này TRƯỚC, và xoá thủ
--- công những policy cũ kiểu "allow all" nếu có - policy trong Postgres cộng
--- dồn theo OR, nên chỉ cần sót một policy mở là mọi thứ dưới đây vô nghĩa.
+-- Bước 1: Xoá SẠCH policy cũ trên 4 bảng này.
 --
---   SELECT schemaname, tablename, policyname, roles, cmd
---   FROM pg_policies WHERE schemaname = 'public';
+-- Bắt buộc phải làm, và phải làm tự động. Policy trong Postgres cộng dồn theo
+-- OR: chỉ cần sót một policy "allow all" cũ là toàn bộ phần dưới vô nghĩa.
+-- Thực tế đã xảy ra đúng lỗi này - bảng zones khoá được nhưng agent_proposals
+-- vẫn để anon đọc, vì còn một policy mở sót lại.
+DO $$
+DECLARE r RECORD;
+BEGIN
+  FOR r IN
+    SELECT policyname, tablename FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('zones','zone_metrics_history','agent_proposals','dispatch_history')
+  LOOP
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', r.policyname, r.tablename);
+  END LOOP;
+END $$;
 
 -- Bước 2: Bật RLS. Khi đã bật mà không có policy nào khớp thì mặc định là TỪ CHỐI.
 ALTER TABLE zones                ENABLE ROW LEVEL SECURITY;
@@ -45,8 +56,12 @@ DROP POLICY IF EXISTS "dieu_phoi_vien_toan_quyen" ON dispatch_history;
 CREATE POLICY "dieu_phoi_vien_toan_quyen" ON dispatch_history
   FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
--- Bước 4: Kiểm chứng. Chạy lại truy vấn ở Bước 1, mỗi bảng phải có đúng một
--- policy và cột roles phải là {authenticated}.
+-- Bước 4: Kiểm chứng. Chạy câu dưới, mỗi bảng phải có ĐÚNG MỘT policy và cột
+-- roles phải là {authenticated}. Nếu thấy bảng nào có 2 policy trở lên, hoặc
+-- roles là {public}/{anon}, thì Bước 1 chưa dọn sạch.
+--
+--   SELECT tablename, policyname, roles, cmd
+--   FROM pg_policies WHERE schemaname = 'public' ORDER BY tablename;
 --
 -- Kiểm tra thực tế: đăng xuất khỏi ứng dụng rồi mở Console trình duyệt chạy
 --   await supabase.from('agent_proposals').select('*')

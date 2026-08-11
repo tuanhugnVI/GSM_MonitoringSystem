@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { initialZones, initialCommands, initialProposals, initialAlerts, initialAnalytics } from './data/mockData';
+import { initialZones, initialAlerts, initialAnalytics } from './data/mockData';
 import { dataSimulator } from './services/dataSimulator';
 import { supabase } from './services/supabaseClient';
 import { AGENT_API_URL } from './config';
@@ -24,8 +24,13 @@ export default function App({ user, onSignOut }) {
 
   const [zones, setZones] = useState(initialZones);
   const [res9Cells, setRes9Cells] = useState([]);
-  const [commands, setCommands] = useState(initialCommands);
-  const [proposals, setProposals] = useState(initialProposals);
+  // Khởi tạo RỖNG, không dùng mock. Trước đây state này nạp sẵn các đề xuất
+  // cứng (PROP-102...) chỉ tồn tại trong trình duyệt; duyệt chúng sẽ làm
+  // INSERT dispatch_history vi phạm khoá ngoại, và vì lỗi bị nuốt nên người
+  // dùng tưởng đã lưu trong khi thực tế không có gì được ghi.
+  // Dữ liệu thật đến từ Supabase qua loadProposals/loadHistory bên dưới.
+  const [commands, setCommands] = useState([]);
+  const [proposals, setProposals] = useState([]);
   const [alerts, setAlerts] = useState(initialAlerts);
   const [analytics, setAnalytics] = useState(initialAnalytics);
 
@@ -123,16 +128,22 @@ export default function App({ user, onSignOut }) {
         const zone = zones.find(z => z.id === anomaly.hex_id);
         anomaly.zone_name = zone ? zone.name : 'Unknown';
         
-        fetch(`${AGENT_API_URL}/agent/propose`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            anomaly_context: anomaly,
-            surrounding_zones: zones
-          })
-        })
+        // Backend đòi phiên đăng nhập hợp lệ, nếu không ai biết URL cũng gọi
+        // được và đốt hết quota Groq.
+        supabase.auth.getSession()
+          .then(({ data: sessionData }) => fetch(`${AGENT_API_URL}/agent/propose`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${sessionData.session?.access_token || ''}`
+            },
+            body: JSON.stringify({
+              anomaly_context: anomaly,
+              surrounding_zones: zones
+            })
+          }))
         .then(res => res.json())
-        .then(data => {
+        .then(async (data) => {
           setIsAgentThinking(false);
           if (data && data.proposals) {
             const mappedProposals = data.proposals.map(p => ({
@@ -152,24 +163,29 @@ export default function App({ user, onSignOut }) {
             
             // Thêm vào State nội bộ trước để hiển thị siêu tốc
             setProposals(prev => [...mappedProposals, ...prev]);
-            
-            // Bắn vào Supabase chạy ngầm
-            mappedProposals.forEach(async (mp) => {
-               await supabase.from('agent_proposals').insert({
-                 proposal_id: mp.id,
-                 title: mp.title,
-                 title_en: mp.titleEn,
-                 type: 'rebalance',
-                 source_zone: mp.sourceZone,
-                 target_zone: mp.targetZone,
-                 quantity: mp.vehicleCount,
-                 status: 'pending',
-                 metrics: mp.metrics,
-                 reasoning: mp.reasoning,
-                 reasoning_en: mp.reasoningEn,
-                 confidence_score: 0.85
-               });
-            });
+
+            // Lưu xuống Supabase. Trước đây đoạn này bắn đi không chờ và không
+            // kiểm tra lỗi, nên nếu hỏng thì đề xuất chỉ tồn tại trong trình
+            // duyệt - duyệt nó sau đó sẽ vỡ khoá ngoại của dispatch_history.
+            const { error: insertErr } = await supabase.from('agent_proposals').insert(
+              mappedProposals.map(mp => ({
+                proposal_id: mp.id,
+                title: mp.title,
+                title_en: mp.titleEn,
+                type: 'rebalance',
+                source_zone: mp.sourceZone,
+                target_zone: mp.targetZone,
+                quantity: mp.vehicleCount,
+                status: 'pending',
+                metrics: mp.metrics,
+                reasoning: mp.reasoning,
+                reasoning_en: mp.reasoningEn,
+                confidence_score: 0.85
+              }))
+            );
+            if (insertErr) {
+              showToast(`Không lưu được đề xuất: ${insertErr.message}`);
+            }
 
             showToast(lang === 'vi' ? "🤖 AI Agent đã có Đề xuất mới!" : "🤖 AI Agent generated new proposals!");
             
@@ -312,39 +328,70 @@ export default function App({ user, onSignOut }) {
         <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
           <ProposalsView 
             proposals={proposals} 
-            onApprove={async (id) => { 
-              setProposals(prev => prev.map(p => p.id === id ? { ...p, status: 'approved' } : p)); 
-              showToast(lang === 'vi' ? `Đã duyệt Đề xuất ${id}` : `Approved ${id}`);
-              
+            onApprove={async (id) => {
               const prop = proposals.find(p => p.id === id);
-              if (prop) {
-                await supabase.from('agent_proposals').update({ status: 'approved' }).eq('proposal_id', id);
-                await supabase.from('dispatch_history').insert({
-                  proposal_id: id,
-                  title: prop.title,
-                  source_zone: prop.sourceZone,
-                  target_zone: prop.targetZone,
-                  quantity: prop.vehicleCount,
-                  status: 'executed',
-                  approved_by: 'admin'
-                });
-                
-                // Add to local state for instant UI update
-                setCommands(prev => [{
-                  id: id,
-                  sourceName: prop.sourceZone,
-                  targetName: prop.targetZone,
-                  vehicleCount: prop.vehicleCount,
-                  status: 'executed',
-                  eta: prop.etaReduction,
-                  createdTime: new Date().toLocaleTimeString()
-                }, ...prev]);
+              if (!prop) return;
+
+              // dispatch_history.proposal_id có khoá ngoại trỏ tới
+              // agent_proposals. Upsert trước để chắc chắn hàng đích tồn tại,
+              // kể cả khi lệnh ghi lúc sinh đề xuất chưa kịp hoàn tất.
+              const { error: upsertErr } = await supabase.from('agent_proposals').upsert({
+                proposal_id: id,
+                title: prop.title,
+                title_en: prop.titleEn || prop.title,
+                type: 'rebalance',
+                source_zone: prop.sourceZone,
+                target_zone: prop.targetZone,
+                quantity: prop.vehicleCount,
+                status: 'approved',
+                metrics: prop.metrics || {},
+                reasoning: prop.reasoning || [],
+                reasoning_en: prop.reasoningEn || prop.reasoning || [],
+              }, { onConflict: 'proposal_id' });
+
+              if (upsertErr) {
+                showToast(`Lưu đề xuất thất bại: ${upsertErr.message}`);
+                return;
               }
-            }} 
-            onReject={async (id) => { 
-              setProposals(prev => prev.map(p => p.id === id ? { ...p, status: 'rejected' } : p)); 
-              await supabase.from('agent_proposals').update({ status: 'rejected' }).eq('proposal_id', id);
-            }} 
+
+              const { error: histErr } = await supabase.from('dispatch_history').insert({
+                proposal_id: id,
+                title: prop.title,
+                source_zone: prop.sourceZone,
+                target_zone: prop.targetZone,
+                quantity: prop.vehicleCount,
+                status: 'executed',
+                approved_by: user?.email || 'admin'
+              });
+
+              if (histErr) {
+                showToast(`Lưu lịch sử thất bại: ${histErr.message}`);
+                return;
+              }
+
+              // Chỉ cập nhật UI SAU khi đã ghi xuống DB thành công, để màn hình
+              // không bao giờ hiển thị thứ chưa thực sự được lưu.
+              setProposals(prev => prev.map(p => p.id === id ? { ...p, status: 'approved' } : p));
+              setCommands(prev => [{
+                id: id,
+                sourceName: prop.sourceZone,
+                targetName: prop.targetZone,
+                vehicleCount: prop.vehicleCount,
+                status: 'executed',
+                eta: prop.etaReduction,
+                createdTime: new Date().toLocaleTimeString()
+              }, ...prev]);
+              showToast(lang === 'vi' ? `Đã duyệt Đề xuất ${id}` : `Approved ${id}`);
+            }}
+            onReject={async (id) => {
+              const { error } = await supabase
+                .from('agent_proposals').update({ status: 'rejected' }).eq('proposal_id', id);
+              if (error) {
+                showToast(`Từ chối thất bại: ${error.message}`);
+                return;
+              }
+              setProposals(prev => prev.map(p => p.id === id ? { ...p, status: 'rejected' } : p));
+            }}
             lang={lang} 
           />
         </div>
