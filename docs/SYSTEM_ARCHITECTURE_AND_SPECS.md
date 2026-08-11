@@ -72,6 +72,13 @@ Lưu trữ các kịch bản AI đã suy luận.
 - `reasoning`, `reasoning_en` (JSONB)
 - `created_at` (TIMESTAMP)
 
+### Table: `operation_policy`
+Chính sách vận hành, **một bản duy nhất** (ràng buộc `id = 1`) áp cho toàn thành phố.
+Thay cho cách cũ mỗi khu vực một cấu hình riêng. Tạo bằng `database/policy_schema.sql`.
+- `cost_per_km_vnd`, `revenue_per_ride_vnd` (INT) — gửi kèm mỗi request `/agent/propose`, đi thẳng vào công thức ROI của OR-Tools. Đổi hai số này có thể khiến Agent chuyển từ phương án điều chuyển sang giá động.
+- `max_surge_multiplier`, `min_roi_percent`, `max_vehicles_per_dispatch` — chặn trần cho thao tác duyệt thủ công.
+- `mobilization_packages` (JSONB) — danh sách gói huy động `{name, vehicles, subsidy_percent}` để điều phối viên chọn khi duyệt.
+
 ### Table: `dispatch_history`
 Lưu trữ các lệnh đã được Admin bấm nút "Phê duyệt".
 - `id` (UUID)

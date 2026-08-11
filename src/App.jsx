@@ -3,6 +3,9 @@ import { initialZones, initialAlerts, initialAnalytics } from './data/mockData';
 import { dataSimulator } from './services/dataSimulator';
 import { supabase } from './services/supabaseClient';
 import { AGENT_API_URL } from './config';
+import { loadPolicy, savePolicy, DEFAULT_POLICY } from './services/policyService';
+import AnomalyAlert from './components/AnomalyAlert';
+import PolicyView from './components/PolicyView';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import MapArea from './components/MapArea';
@@ -15,7 +18,6 @@ import NotificationsDrawer from './components/NotificationsDrawer';
 import ProposalsView from './components/ProposalsView';
 import AnalyticsView from './components/AnalyticsView';
 import HistoryView from './components/HistoryView';
-import ZoneManagementView from './components/ZoneManagementView';
 import { CheckCircle2 } from 'lucide-react';
 
 export default function App({ user, onSignOut }) {
@@ -57,6 +59,17 @@ export default function App({ user, onSignOut }) {
   
   const [agentProcessedHour, setAgentProcessedHour] = useState(-1);
   const [isAgentThinking, setIsAgentThinking] = useState(false);
+
+  // Chính sách vận hành: một bản duy nhất áp cho toàn thành phố.
+  const [policy, setPolicy] = useState(DEFAULT_POLICY);
+
+  useEffect(() => { loadPolicy().then(setPolicy); }, []);
+
+  const handleSavePolicy = async (next) => {
+    const err = await savePolicy(next);
+    if (!err) setPolicy(next);
+    return err;
+  };
 
   useEffect(() => {
     dataSimulator.start(2000);
@@ -139,7 +152,13 @@ export default function App({ user, onSignOut }) {
             },
             body: JSON.stringify({
               anomaly_context: anomaly,
-              surrounding_zones: zones
+              surrounding_zones: zones,
+              // Đơn giá do điều phối viên đặt trong màn hình Chính sách, để
+              // ROI mà Agent tính ra phản ánh đúng bài toán kinh tế hiện hành.
+              policy: {
+                cost_per_km_vnd: policy.costPerKmVnd,
+                revenue_per_ride_vnd: policy.revenuePerRideVnd,
+              }
             })
           }))
         .then(res => res.json())
@@ -187,10 +206,10 @@ export default function App({ user, onSignOut }) {
               showToast(`Không lưu được đề xuất: ${insertErr.message}`);
             }
 
-            showToast(lang === 'vi' ? "🤖 AI Agent đã có Đề xuất mới!" : "🤖 AI Agent generated new proposals!");
-            
-            // Switch to Proposals View to show the user
-            setCurrentView('proposals');
+            // KHÔNG tự nhảy sang tab Đề xuất. Điều phối viên cần nhìn bản đồ để
+            // nắm bối cảnh trước; cảnh báo đỏ trên bản đồ đã có nút chuyển sang
+            // khi họ sẵn sàng.
+            showToast("🤖 AI Agent đã tính xong phương án xử lý");
           }
         })
         .catch(err => {
@@ -256,11 +275,6 @@ export default function App({ user, onSignOut }) {
     showToast(lang === 'vi' ? `Lệnh ${cmdId} đã được hủy` : `Command ${cmdId} cancelled`);
   };
 
-  const handleUpdateZoneTarget = (zoneId, newTarget) => {
-    setZones(prev => prev.map(z => (z.id === zoneId ? { ...z, targetFleet: newTarget } : z)));
-    showToast(lang === 'vi' ? 'Đã cập nhật chỉ tiêu khu vực' : 'Updated zone quota');
-  };
-
   const [heatmapMode, setHeatmapMode] = useState('gap');
 
   const searchedZones = zones.filter(z => 
@@ -287,6 +301,15 @@ export default function App({ user, onSignOut }) {
         heatmapMode={heatmapMode}
         onChangeHeatmapMode={setHeatmapMode}
       />
+
+      {currentView === 'dashboard' && (
+        <AnomalyAlert
+          anomalies={activeAnomalies}
+          zones={zones}
+          isAgentThinking={isAgentThinking}
+          onGoToProposals={() => setCurrentView('proposals')}
+        />
+      )}
 
       {currentView === 'dashboard' && (
         <main className={`absolute inset-0 pt-16 transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
@@ -328,7 +351,8 @@ export default function App({ user, onSignOut }) {
         <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
           <ProposalsView 
             proposals={proposals} 
-            onApprove={async (id) => {
+            policy={policy}
+            onApprove={async (id, decision = {}) => {
               const prop = proposals.find(p => p.id === id);
               if (!prop) return;
 
@@ -361,7 +385,12 @@ export default function App({ user, onSignOut }) {
                 target_zone: prop.targetZone,
                 quantity: prop.vehicleCount,
                 status: 'executed',
-                approved_by: user?.email || 'admin'
+                approved_by: user?.email || 'admin',
+                // Quyết định Human-in-the-loop: lưu lại để truy vết ai đã chốt
+                // mức giá và gói huy động nào.
+                surge_applied: decision.surge ?? null,
+                package_name: decision.packageName ?? null,
+                subsidy_percent: decision.subsidyPercent ?? null,
               });
 
               if (histErr) {
@@ -411,7 +440,7 @@ export default function App({ user, onSignOut }) {
 
       {currentView === 'zones' && (
         <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-[80px]' : 'md:pl-[280px]'}`}>
-          <ZoneManagementView zones={zones} onUpdateZoneTarget={handleUpdateZoneTarget} lang={lang} />
+          <PolicyView policy={policy} onSave={handleSavePolicy} lang={lang} />
         </div>
       )}
 

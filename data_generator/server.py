@@ -34,6 +34,9 @@ app.add_middleware(
 class AgentRequest(BaseModel):
     anomaly_context: Dict[str, Any]
     surrounding_zones: List[Dict[str, Any]]
+    # Đơn giá do điều phối viên đặt ở màn hình Chính sách. Không gửi thì
+    # agent_engine dùng mặc định.
+    policy: Dict[str, Any] | None = None
 
 
 @app.get("/health")
@@ -47,7 +50,7 @@ async def generate_proposal(req: AgentRequest, operator=Depends(require_operator
     try:
         who = (operator or {}).get("email", "chua xac thuc")
         print(f"[{who}] Received Anomaly Context: {req.anomaly_context.get('message', 'N/A')}")
-        result = run_agent(req.anomaly_context, req.surrounding_zones)
+        result = run_agent(req.anomaly_context, req.surrounding_zones, req.policy)
         if result:
             return result
         else:

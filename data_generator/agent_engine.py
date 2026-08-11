@@ -9,9 +9,10 @@ from agent_tools import solve_routing_ortools
 # Đổi bằng biến GROQ_MODEL trong .env, không cần sửa code.
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 
-# Đơn giá dùng chung cho mọi phép tính tài chính.
-COST_PER_KM_VND = 15000       # chi phí xe chạy rỗng
-REVENUE_PER_RIDE_VND = 80000  # doanh thu trung bình mỗi cuốc hoàn thành
+# Đơn giá mặc định. Điều phối viên chỉnh ở màn hình Chính sách và giá trị đó
+# được gửi kèm mỗi request, nên hai hằng số này chỉ là mức dự phòng.
+DEFAULT_COST_PER_KM_VND = 15000       # chi phí xe chạy rỗng
+DEFAULT_REVENUE_PER_RIDE_VND = 80000  # doanh thu trung bình mỗi cuốc hoàn thành
 
 
 # Define the structured output using Pydantic for the Final Synthesis Step
@@ -93,7 +94,8 @@ TOOL_SCHEMAS = [
 ]
 
 
-def _build_fallback_proposal(anomaly_context, deficit_zone, surplus_zones, note):
+def _build_fallback_proposal(anomaly_context, deficit_zone, surplus_zones, note,
+                             cost_per_km, revenue_per_ride):
     """Dựng đề xuất bằng OR-Tools thuần khi không gọi được LLM.
 
     Nhờ hàm này mà hệ thống không bao giờ sập: mất LLM thì vẫn còn phần
@@ -103,11 +105,11 @@ def _build_fallback_proposal(anomaly_context, deficit_zone, surplus_zones, note)
     has_routes = routing.get("status") == "success" and len(routing.get("routes", [])) > 0
 
     total_cost = (
-        sum(r["quantity"] * r["distance_km"] * COST_PER_KM_VND for r in routing["routes"])
+        sum(r["quantity"] * r["distance_km"] * cost_per_km for r in routing["routes"])
         if has_routes
         else 0
     )
-    total_rev = routing.get("total_cars_moved", 10) * REVENUE_PER_RIDE_VND
+    total_rev = routing.get("total_cars_moved", 10) * revenue_per_ride
     irr = ((total_rev - total_cost) / total_cost * 100) if total_cost > 0 else 0
 
     return {
@@ -136,8 +138,15 @@ def _build_fallback_proposal(anomaly_context, deficit_zone, surplus_zones, note)
     }
 
 
-def run_agent(anomaly_context, surrounding_zones):
+def run_agent(anomaly_context, surrounding_zones, policy=None):
     api_key = os.environ.get("GROQ_API_KEY")
+
+    # Đơn giá lấy từ Chính sách vận hành do điều phối viên đặt; thiếu thì dùng
+    # mặc định. Nhờ vậy con số ROI phản ánh đúng bài toán kinh tế hiện hành
+    # thay vì một hằng số chôn trong code.
+    policy = policy or {}
+    cost_per_km = policy.get("cost_per_km_vnd") or DEFAULT_COST_PER_KM_VND
+    revenue_per_ride = policy.get("revenue_per_ride_vnd") or DEFAULT_REVENUE_PER_RIDE_VND
 
     # Find the epicenter zone from surrounding_zones to get lat/lng
     epicenter_zone = next((z for z in surrounding_zones if z["id"] == anomaly_context["hex_id"]), None)
@@ -175,6 +184,7 @@ def run_agent(anomaly_context, surrounding_zones):
         return _build_fallback_proposal(
             anomaly_context, deficit_zone, surplus_zones,
             "Chưa cấu hình GROQ_API_KEY nên bỏ qua bước suy luận LLM.",
+            cost_per_km, revenue_per_ride,
         )
 
     client = Groq(api_key=api_key)
@@ -200,10 +210,10 @@ def run_agent(anomaly_context, surrounding_zones):
 
         total_cost_vnd = 0
         for route in routing_result["routes"]:
-            total_cost_vnd += route["quantity"] * route["distance_km"] * COST_PER_KM_VND
+            total_cost_vnd += route["quantity"] * route["distance_km"] * cost_per_km
 
         total_moved = routing_result["total_cars_moved"]
-        total_revenue_vnd = total_moved * REVENUE_PER_RIDE_VND
+        total_revenue_vnd = total_moved * revenue_per_ride
 
         profit = total_revenue_vnd - total_cost_vnd
         irr_percentage = (profit / total_cost_vnd * 100) if total_cost_vnd > 0 else 0
@@ -241,8 +251,8 @@ def run_agent(anomaly_context, surrounding_zones):
         retained_demand = max(0, int(current_requests * (1 - elasticity_drop)))
 
         fulfilled_rides = min(retained_demand, current_idle)
-        revenue = fulfilled_rides * (REVENUE_PER_RIDE_VND * surge_multiplier)
-        base_revenue = fulfilled_rides * REVENUE_PER_RIDE_VND
+        revenue = fulfilled_rides * (revenue_per_ride * surge_multiplier)
+        base_revenue = fulfilled_rides * revenue_per_ride
         roi = ((revenue - base_revenue) / base_revenue * 100) if fulfilled_rides > 0 else 0
 
         last_surge.update({
@@ -431,4 +441,5 @@ QUY TẮC BẮT BUỘC:
         return _build_fallback_proposal(
             anomaly_context, deficit_zone, surplus_zones,
             f"Không gọi được Groq API ({type(e).__name__}). Đang dùng phương án dự phòng.",
+            cost_per_km, revenue_per_ride,
         )
