@@ -110,6 +110,28 @@ hạn mức mới. Hết quota không làm sập hệ thống — Agent tự rơ
 
 ---
 
+## 5.1 Chuẩn bị Triển khai Public (Deployment Readiness)
+
+Hệ thống đã tách hết cấu hình phụ thuộc môi trường ra biến, nên **không còn phải sửa code** khi deploy.
+
+| Biến | Nơi dùng | Mặc định (local) | Khi public |
+|---|---|---|---|
+| `VITE_AGENT_API_URL` | Frontend (`src/config.js`) | `http://localhost:8000` | URL **https** của backend |
+| `ALLOWED_ORIGINS` | Backend (`server.py`) | `*` | Đúng domain frontend |
+| `PORT` | Backend (`server.py`) | `8000` | Do nền tảng hosting tiêm vào |
+| `GROQ_API_KEY` / `GROQ_MODEL` | Backend | đọc từ `.env` | Đặt ở biến môi trường của host |
+
+- Backend có sẵn `Dockerfile` và route `GET /health` để nền tảng hosting thăm dò.
+- **Lưu ý về Vite:** biến `VITE_*` được nhúng vào bundle lúc **build**, không đọc lúc chạy. Đổi biến thì phải build lại.
+- **Bắt buộc HTTPS:** trang frontend chạy https sẽ bị trình duyệt chặn nếu gọi backend qua http (mixed content).
+
+### Việc CHƯA làm, cần xong trước khi thực sự public
+1. **Siết RLS Supabase.** Hiện anon key nằm trong bundle và RLS mở toàn bộ (xem §4), nên bất kỳ ai cũng xoá/sửa được `agent_proposals`. Cần chuyển thao tác ghi qua backend bằng service key, chỉ để anon `SELECT`.
+2. **Cô lập phiên người dùng.** Mọi khách đang ghi chung vào một bảng, nhiều người truy cập sẽ làm danh sách đề xuất lẫn lộn.
+3. **Giới hạn quota.** Free tier Groq tính theo token/ngày cho cả project (~15 lượt agent/ngày), dùng chung cho toàn bộ khách truy cập. Cần rate limit hoặc chế độ phát lại đề xuất dựng sẵn.
+
+---
+
 ## 6. Định hướng nâng cấp tiếp theo (For Future Agents)
 - **Deployment (Docker):** Đóng gói Frontend vào Nginx và Backend vào Gunicorn để chạy trên một con VPS, phục vụ trình diễn (Demo) mà không cần bật Laptop 24/7.
 - **Real ML Integration:** Hiện tại Backend đang có script `ml_anomaly_detector.py` chạy độc lập, xuất JSON. Có thể tích hợp việc train và predict Real-time vào một Background Task của FastAPI.

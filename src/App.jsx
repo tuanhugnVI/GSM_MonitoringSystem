@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { initialZones, initialCommands, initialProposals, initialAlerts, initialAnalytics } from './data/mockData';
 import { dataSimulator } from './services/dataSimulator';
 import { supabase } from './services/supabaseClient';
+import { AGENT_API_URL } from './config';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import MapArea from './components/MapArea';
@@ -122,7 +123,7 @@ export default function App() {
         const zone = zones.find(z => z.id === anomaly.hex_id);
         anomaly.zone_name = zone ? zone.name : 'Unknown';
         
-        fetch('http://localhost:8000/agent/propose', {
+        fetch(`${AGENT_API_URL}/agent/propose`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
